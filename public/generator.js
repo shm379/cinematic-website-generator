@@ -1465,11 +1465,24 @@ jsonLd +
     return '_default';
   }
 
+  // Latin colour words must match as WHOLE words, like the field keywords do.
+  // Plain substring matching makes "red" fire on "hundred"/"sacred"/"tailored",
+  // "lime" on "limestone", "rose" on "prose" — so a prompt that never named a
+  // colour gets handed a random accent, overriding the field/theme palette.
+  // Persian keywords keep substring matching (no such collisions, and it lets
+  // stemmed/joined variants still match).
+  function colorHit(t, kw) {
+    if (/^[a-z]+$/.test(kw)) {
+      return new RegExp('(^|[^a-z])' + kw + '($|[^a-z])').test(t);
+    }
+    return t.indexOf(kw) !== -1;
+  }
+
   function detectAccent(t) {
     for (var i = 0; i < ACCENT_KEYWORDS.length; i++) {
       var kws = ACCENT_KEYWORDS[i][1];
       for (var j = 0; j < kws.length; j++) {
-        if (t.indexOf(kws[j].toLowerCase()) !== -1) return ACCENT_KEYWORDS[i][0];
+        if (colorHit(t, kws[j].toLowerCase())) return ACCENT_KEYWORDS[i][0];
       }
     }
     return null;

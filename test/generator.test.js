@@ -459,6 +459,23 @@ test('short latin keywords only match as whole words', () => {
   assert.equal(CWG.parsePrompt('our application platform').field, 'tech');
 });
 
+test('latin colour words only match as whole words', () => {
+  // a prompt that never named a colour must not be handed an accent just
+  // because an English word happens to CONTAIN a colour name
+  for (const t of [
+    'a bakery with a hundred years of tradition', // "red" in "hundred"
+    'a sacred space for meditation',               // "red" in "sacred"
+    'we offer tailored real estate services',      // "red" in "tailored"
+    'a limestone quarry business',                 // "lime" in "limestone"
+    'prose and poetry workshop'                    // "rose" in "prose"
+  ]) {
+    assert.equal(CWG.parsePrompt(t).accent, undefined, t);
+  }
+  // explicitly named colours still resolve
+  assert.equal(CWG.parsePrompt('a blue tech brand').accent, '#7fa8c9');
+  assert.equal(CWG.parsePrompt('golden jewelry').accent, '#e7c873');
+});
+
 test('parsePrompt output flows through generate unchanged', () => {
   const html = CWG.generate(CWG.parsePrompt('رستوران «شمس» با رنگ قرمز'));
   assert.match(html, /شمس/);
