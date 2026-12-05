@@ -1180,7 +1180,12 @@ staticHeroCss(rtl),
     // Guard against non-array shapes (e.g. an LLM emitting a string/object for
     // these) — fall back to the preset so generate() never throws on .map/.slice.
     var overlays = Array.isArray(cfg.overlays) ? cfg.overlays : preset.overlays;
-    var items = Array.isArray(cfg.items) ? cfg.items : preset.items;
+    // Also drop null / non-object entries: an LLM can emit a sparse items
+    // array ([null, {…}]) and buildCard()/the JSON-LD builder read item.image
+    // and item.name directly, so a null entry would crash generate().
+    var items = Array.isArray(cfg.items)
+      ? cfg.items.filter(function (it) { return it && typeof it === 'object'; })
+      : preset.items;
 
     return {
       brand: brand,
