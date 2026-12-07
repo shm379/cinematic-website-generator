@@ -806,6 +806,11 @@
   }
 
   function buildCard(item, accent, idx, lang) {
+    // withDefaults guarantees `items` is an array, but not that each entry is a
+    // well-formed object — an LLM (or a hand-written --config) can emit a null
+    // or a bare string in the list. Coerce to {} so a malformed entry degrades
+    // to an empty card instead of crashing generate() on `item.image`.
+    if (!item || typeof item !== 'object') item = {};
     var media;
     if (item.image) {
       // The photo is the one thing on the page that arrives over the network
@@ -1243,6 +1248,9 @@ staticHeroCss(rtl),
     }).join('\n    ');
 
     var footerLinksHtml = (c.footerLinks || []).map(function (l) {
+      // Same tolerance as the cards: a null/non-object link must not throw on
+      // `l.href`. safeHref(undefined) falls back to '#top', esc(undefined)->''.
+      if (!l || typeof l !== 'object') l = {};
       return '<a href="' + esc(safeHref(l.href)) + '">' + esc(l.label) + '</a>';
     }).join(' · ');
 
@@ -1303,6 +1311,9 @@ staticHeroCss(rtl),
     if (c.ogImage) ld.image = c.ogImage;
     if ((c.items || []).length) {
       ld.makesOffer = c.items.slice(0, 3).map(function (it) {
+        // Tolerate a null/non-object entry (see buildCard): the `it.name == null`
+        // check still dereferences `it`, so coerce first.
+        if (!it || typeof it !== 'object') it = {};
         return {
           '@type': 'Offer',
           itemOffered: {
