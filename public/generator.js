@@ -1180,7 +1180,11 @@ staticHeroCss(rtl),
     // Guard against non-array shapes (e.g. an LLM emitting a string/object for
     // these) — fall back to the preset so generate() never throws on .map/.slice.
     var overlays = Array.isArray(cfg.overlays) ? cfg.overlays : preset.overlays;
-    var items = Array.isArray(cfg.items) ? cfg.items : preset.items;
+    // Drop null/undefined entries too: asked for "exactly 3 objects", an LLM
+    // can emit a `null` for a missing slot, and buildCard / the JSON-LD offers
+    // read item properties directly, so a hole would throw mid-generate.
+    var items = (Array.isArray(cfg.items) ? cfg.items : preset.items)
+      .filter(function (it) { return it != null; });
 
     return {
       brand: brand,
@@ -1242,7 +1246,7 @@ staticHeroCss(rtl),
       return buildCard(it, accent, i, lang);
     }).join('\n    ');
 
-    var footerLinksHtml = (c.footerLinks || []).map(function (l) {
+    var footerLinksHtml = (c.footerLinks || []).filter(Boolean).map(function (l) {
       return '<a href="' + esc(safeHref(l.href)) + '">' + esc(l.label) + '</a>';
     }).join(' · ');
 
