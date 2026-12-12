@@ -1465,11 +1465,23 @@ jsonLd +
     return '_default';
   }
 
+  // Colour words are common English substrings ("red" in "hundred"/"credit"/
+  // "retired", "rose" in "prose"), so a raw indexOf misclassifies the accent.
+  // Latin keywords must therefore match as whole words; Persian keywords keep
+  // substring matching, since they do not fuse into unrelated words the way a
+  // short latin token does (this mirrors kwHit for field detection).
+  function accentHit(t, kw) {
+    if (/^[a-z-]+$/.test(kw)) {
+      return new RegExp('(^|[^a-z])' + kw + '($|[^a-z])').test(t);
+    }
+    return t.indexOf(kw) !== -1;
+  }
+
   function detectAccent(t) {
     for (var i = 0; i < ACCENT_KEYWORDS.length; i++) {
       var kws = ACCENT_KEYWORDS[i][1];
       for (var j = 0; j < kws.length; j++) {
-        if (t.indexOf(kws[j].toLowerCase()) !== -1) return ACCENT_KEYWORDS[i][0];
+        if (accentHit(t, kws[j].toLowerCase())) return ACCENT_KEYWORDS[i][0];
       }
     }
     return null;
