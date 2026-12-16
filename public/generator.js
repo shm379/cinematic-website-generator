@@ -1465,11 +1465,26 @@ jsonLd +
     return '_default';
   }
 
+  // accentHit mirrors kwHit's intent for colour words: a latin keyword must
+  // match as a WHOLE word, otherwise colours bleed out of unrelated words —
+  // "red" inside "incredible"/"prepared", "lime" inside "sublime", "rose"
+  // inside "prose" — and silently override the theme's accent. Unlike kwHit
+  // (whose whole-word rule is only for <=2-char tokens, so stemmed field
+  // keywords keep matching), every colour keyword here is a full word with no
+  // meaningful stem, so all latin ones get the boundary. Persian keywords are
+  // not space-delimited the same way, so they keep plain substring matching.
+  function accentHit(t, kw) {
+    if (/^[a-z]+$/.test(kw)) {
+      return new RegExp('(^|[^a-z])' + kw + '($|[^a-z])').test(t);
+    }
+    return t.indexOf(kw) !== -1;
+  }
+
   function detectAccent(t) {
     for (var i = 0; i < ACCENT_KEYWORDS.length; i++) {
       var kws = ACCENT_KEYWORDS[i][1];
       for (var j = 0; j < kws.length; j++) {
-        if (t.indexOf(kws[j].toLowerCase()) !== -1) return ACCENT_KEYWORDS[i][0];
+        if (accentHit(t, kws[j].toLowerCase())) return ACCENT_KEYWORDS[i][0];
       }
     }
     return null;
