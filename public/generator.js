@@ -245,7 +245,7 @@
   };
 
   function presetFor(field) {
-    return PRESETS[field] || PRESETS._default;
+    return Object.prototype.hasOwnProperty.call(PRESETS, field) ? PRESETS[field] : PRESETS._default;
   }
 
   /* ============================================================
@@ -294,7 +294,7 @@
   THEMES._default = THEMES.midnight;
 
   function themeFor(name) {
-    return THEMES[name] || THEMES._default;
+    return Object.prototype.hasOwnProperty.call(THEMES, name) ? THEMES[name] : THEMES._default;
   }
 
   function safeSurface(v, fallback) {
@@ -806,11 +806,6 @@
   }
 
   function buildCard(item, accent, idx, lang) {
-    // An items array can reach here with a stray null/string element (an LLM
-    // filling the mega-prompt schema, or a direct API caller) — the array
-    // shape is already guarded in withDefaults, so tolerate the elements too
-    // rather than crashing on item.image / item.name.
-    item = (item && typeof item === 'object') ? item : {};
     var media;
     if (item.image) {
       // The photo is the one thing on the page that arrives over the network
@@ -823,7 +818,7 @@
       // in the middle of the card; the engine hides the <img> instead and this
       // takes over, so a dead URL degrades to the same branded panel a card
       // with no photo would have had.
-      var fbInitial = (item.name || '').trim().charAt(0) || '✦';
+      var fbInitial = String(item.name == null ? '' : item.name).trim().charAt(0) || '✦';
       media = '<div class="card-media-wrap">' +
         '<div class="card-media-fallback" style="background:' + cardMediaStyle(accent, idx) + '" aria-hidden="true">' +
           '<span class="card-glyph">' + esc(fbInitial) + '</span>' +
@@ -831,7 +826,7 @@
         '<img class="card-media" src="' + esc(item.image) + '" alt="' + esc(item.name) + '" loading="lazy" decoding="async" />' +
         '</div>';
     } else {
-      var initial = (item.name || '').trim().charAt(0) || '✦';
+      var initial = String(item.name == null ? '' : item.name).trim().charAt(0) || '✦';
       media = '<div class="card-media card-media-gen" style="background:' + cardMediaStyle(accent, idx) + '">' +
         '<span class="card-glyph">' + esc(initial) + '</span></div>';
     }
@@ -1170,7 +1165,7 @@ staticHeroCss(rtl),
     var named = typeof cfg.theme === 'string' ? themeFor(cfg.theme) : null;
     var passed = (cfg.theme && typeof cfg.theme === 'object') ? cfg.theme : null;
     var themeName = typeof cfg.theme === 'string'
-      ? (THEMES[cfg.theme] ? cfg.theme : 'midnight')
+      ? (Object.prototype.hasOwnProperty.call(THEMES, cfg.theme) ? cfg.theme : 'midnight')
       : ((passed && passed.name) || '');
     var chosen = named || passed;
 
@@ -1184,8 +1179,18 @@ staticHeroCss(rtl),
 
     // Guard against non-array shapes (e.g. an LLM emitting a string/object for
     // these) — fall back to the preset so generate() never throws on .map/.slice.
-    var overlays = Array.isArray(cfg.overlays) ? cfg.overlays : preset.overlays;
-    var items = Array.isArray(cfg.items) ? cfg.items : preset.items;
+    // Also drop null / non-object ELEMENTS: buildCard() and the JSON-LD offer
+    // builder read item.image / item.name straight off each entry, so a single
+    // null in the array (an LLM dropping one of the three items) would otherwise
+    // crash the whole page with "Cannot read properties of null".
+    var overlays = (Array.isArray(cfg.overlays) ? cfg.overlays : preset.overlays).map(function (group) { return Array.isArray(group) ? group.slice() : group; });
+    var items = (Array.isArray(cfg.items) ? cfg.items : preset.items)
+      .filter(function (it) { return it && typeof it === 'object' && !Array.isArray(it); })
+      .map(function (it) { return Object.assign({}, it); });
+    // A malformed non-empty list may fall back; an intentional empty list stays empty.
+    if (Array.isArray(cfg.items) && cfg.items.length && !items.length) {
+      items = preset.items.map(function (it) { return Object.assign({}, it); });
+    }
 
     return {
       brand: brand,
@@ -1210,9 +1215,15 @@ staticHeroCss(rtl),
       newsletterPlaceholder: cfg.newsletterPlaceholder || (lang === 'en' ? 'your email' : 'ایمیل شما'),
       shopLabel: cfg.shopLabel || (lang === 'en' ? 'SHOP' : 'سفارش'),
       footerNote: cfg.footerNote || preset.footerNote,
-      footerLinks: Array.isArray(cfg.footerLinks) ? cfg.footerLinks : (lang === 'en'
-        ? [{ label: 'Instagram', href: '#top' }, { label: 'Contact', href: '#top' }]
-        : [{ label: 'اینستاگرام', href: '#top' }, { label: 'تماس', href: '#top' }]),
+      // Same element guard as items: footerLinksHtml reads l.href / l.label, so
+      // a null entry would crash generate().
+      footerLinks: Array.isArray(cfg.footerLinks)
+        ? cfg.footerLinks.map(function (l) {
+            return typeof l === 'string' && l.trim() ? { label: l, href: '#top' } : l;
+          }).filter(function (l) { return l && typeof l === 'object' && !Array.isArray(l); })
+        : (lang === 'en'
+          ? [{ label: 'Instagram', href: '#top' }, { label: 'Contact', href: '#top' }]
+          : [{ label: 'اینستاگرام', href: '#top' }, { label: 'تماس', href: '#top' }]),
       year: cfg.year || (lang === 'en' ? '2026' : '۱۴۰۵'),
       // Optional, and only ever absolute: an empty value means the tag is
       // omitted rather than emitted pointing at nothing.
@@ -1248,11 +1259,7 @@ staticHeroCss(rtl),
     }).join('\n    ');
 
     var footerLinksHtml = (c.footerLinks || []).map(function (l) {
-      // Tolerate a stray null or a bare string entry (e.g. footerLinks:
-      // ['Instagram', 'Contact']) the same way the items array is tolerated —
-      // a string becomes the label, so neither shape can crash on l.href.
-      var link = (l && typeof l === 'object') ? l : { label: l };
-      return '<a href="' + esc(safeHref(link.href)) + '">' + esc(link.label) + '</a>';
+      return '<a href="' + esc(safeHref(l.href)) + '">' + esc(l.label) + '</a>';
     }).join(' · ');
 
     // fonts
@@ -1312,13 +1319,12 @@ staticHeroCss(rtl),
     if (c.ogImage) ld.image = c.ogImage;
     if ((c.items || []).length) {
       ld.makesOffer = c.items.slice(0, 3).map(function (it) {
-        var o = (it && typeof it === 'object') ? it : {};
         return {
           '@type': 'Offer',
           itemOffered: {
             '@type': 'Product',
-            name: String(o.name == null ? '' : o.name),
-            description: String(o.desc || o.blend || '')
+            name: String(it.name == null ? '' : it.name),
+            description: String(it.desc || it.blend || '')
           }
         };
       });
@@ -1475,11 +1481,26 @@ jsonLd +
     return '_default';
   }
 
+  // accentHit mirrors kwHit's intent for colour words: a latin keyword must
+  // match as a WHOLE word, otherwise colours bleed out of unrelated words —
+  // "red" inside "incredible"/"prepared", "lime" inside "sublime", "rose"
+  // inside "prose" — and silently override the theme's accent. Unlike kwHit
+  // (whose whole-word rule is only for <=2-char tokens, so stemmed field
+  // keywords keep matching), every colour keyword here is a full word with no
+  // meaningful stem, so all latin ones get the boundary. Persian keywords are
+  // not space-delimited the same way, so they keep plain substring matching.
+  function accentHit(t, kw) {
+    if (/^[a-z]+$/.test(kw)) {
+      return new RegExp('(^|[^a-z])' + kw + '($|[^a-z])').test(t);
+    }
+    return t.indexOf(kw) !== -1;
+  }
+
   function detectAccent(t) {
     for (var i = 0; i < ACCENT_KEYWORDS.length; i++) {
       var kws = ACCENT_KEYWORDS[i][1];
       for (var j = 0; j < kws.length; j++) {
-        if (t.indexOf(kws[j].toLowerCase()) !== -1) return ACCENT_KEYWORDS[i][0];
+        if (accentHit(t, kws[j].toLowerCase())) return ACCENT_KEYWORDS[i][0];
       }
     }
     return null;

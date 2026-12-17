@@ -451,19 +451,6 @@ test('non-array overlays/items/footerLinks fall back to the preset', () => {
   }
 });
 
-test('arrays with stray null/string elements do not crash generate', () => {
-  // the array is the right shape, but a single bad element (an LLM dropping a
-  // null into items, or a caller passing footerLinks as plain label strings)
-  // must still render rather than throw on item.image / l.href
-  assert.match(
-    CWG.generate({ field: 'tea', items: [null, 'oops', { name: 'Real' }] }),
-    /^<!DOCTYPE html>/
-  );
-  const html = CWG.generate({ field: 'tea', footerLinks: ['Instagram', 'Contact', null] });
-  assert.match(html, /^<!DOCTYPE html>/);
-  assert.match(html, /Instagram/);
-});
-
 test('short latin keywords only match as whole words', () => {
   // "ai" must not fire inside retail/email/domain and misclassify the field
   assert.equal(CWG.parsePrompt('a retail brand for email campaigns').field, '_default');
@@ -476,4 +463,74 @@ test('parsePrompt output flows through generate unchanged', () => {
   const html = CWG.generate(CWG.parsePrompt('رستوران «شمس» با رنگ قرمز'));
   assert.match(html, /شمس/);
   assert.match(html, /--accent:#e0613e/);
+});
+
+
+test('malformed item names and prototype keys cannot crash the generator', () => {
+  for (const key of ['constructor', '__proto__', 'toString']) {
+    assert.match(CWG.generate({field: key, theme: key}), /<\/html>/);
+  }
+  assert.match(CWG.generate({items: [null, 42, {name: 123}, {name: 45, image: 'https://example.com/photo.jpg'}]}), /123/);
+  assert.match(CWG.generate({footerLinks: [null, {label: 'Contact', href: '#top'}]}), /Contact/);
+});
+test('preset defaults are isolated between requests', () => {
+  const first = CWG.withDefaults({field: 'coffee'});
+  const before = CWG.withDefaults({field: 'coffee'}).items[0].image;
+  first.items[0].image = 'changed';
+  assert.equal(CWG.withDefaults({field: 'coffee'}).items[0].image, before);
+});
+test('accent detection does not match inside unrelated English words', () => {
+  for (const word of ['incredible', 'sublime', 'hundred', 'prose']) {
+    assert.equal(CWG.parsePrompt(word + ' coffee shop').accent, undefined);
+  }
+  assert.ok(CWG.parsePrompt('red coffee shop').accent);
+  assert.ok(CWG.parsePrompt('فروشگاه قرمز').accent);
+});
+
+test('latin colour words only match as whole words', () => {
+  // a prompt that never named a colour must not be handed an accent just
+  // because an English word happens to CONTAIN a colour name
+  for (const t of [
+    'a bakery with a hundred years of tradition', // "red" in "hundred"
+    'a sacred space for meditation',               // "red" in "sacred"
+    'we offer tailored real estate services',      // "red" in "tailored"
+    'a limestone quarry business',                 // "lime" in "limestone"
+    'prose and poetry workshop'                    // "rose" in "prose"
+  ]) {
+    assert.equal(CWG.parsePrompt(t).accent, undefined, t);
+  }
+  // explicitly named colours still resolve
+  assert.equal(CWG.parsePrompt('a blue tech brand').accent, '#7fa8c9');
+  assert.equal(CWG.parsePrompt('golden jewelry').accent, '#e7c873');
+});
+
+test('a stray null element inside items/footerLinks does not crash generate', () => {
+  // an LLM answering the mega-prompt can emit a null (or other non-object)
+  // inside an otherwise-valid array; buildCard/footer read properties off each
+  // element, so generate() must drop the junk rather than throw mid-document
+  const cfg = CWG.withDefaults({
+    field: 'tea',
+    items: [null, { name: 'نگه‌دار', price: '۹' }, 'oops'],
+    footerLinks: [null, { label: 'اینستاگرام', href: 'https://instagram.com/x' }]
+  });
+  assert.deepEqual(cfg.items, [{ name: 'نگه‌دار', price: '۹' }]);
+  assert.equal(cfg.footerLinks.length, 1);
+  const html = CWG.generate({
+    field: 'tea',
+    items: [null, { name: 'نگه‌دار', price: '۹' }],
+    footerLinks: [null, { label: 'اینستاگرام', href: 'https://instagram.com/x' }]
+  });
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.match(html, /نگه‌دار/);
+  assert.match(html, /<a href="https:\/\/instagram\.com\/x">اینستاگرام<\/a>/);
+});
+
+
+
+test('plain footer labels survive and malformed non-empty lists fall back safely', () => {
+  const cfg = CWG.withDefaults({field: 'tea', items: [null, 12], footerLinks: ['Instagram', 'Contact', null]});
+  assert.ok(cfg.items.length > 0);
+  assert.equal(CWG.withDefaults({field: 'tea', items: []}).items.length, 0);
+  assert.deepEqual(cfg.footerLinks, [{label: 'Instagram', href: '#top'}, {label: 'Contact', href: '#top'}]);
+  assert.match(CWG.generate(cfg), /Instagram/);
 });
