@@ -486,3 +486,42 @@ test('accent detection does not match inside unrelated English words', () => {
   assert.ok(CWG.parsePrompt('red coffee shop').accent);
   assert.ok(CWG.parsePrompt('فروشگاه قرمز').accent);
 });
+
+test('latin colour words only match as whole words', () => {
+  // a prompt that never named a colour must not be handed an accent just
+  // because an English word happens to CONTAIN a colour name
+  for (const t of [
+    'a bakery with a hundred years of tradition', // "red" in "hundred"
+    'a sacred space for meditation',               // "red" in "sacred"
+    'we offer tailored real estate services',      // "red" in "tailored"
+    'a limestone quarry business',                 // "lime" in "limestone"
+    'prose and poetry workshop'                    // "rose" in "prose"
+  ]) {
+    assert.equal(CWG.parsePrompt(t).accent, undefined, t);
+  }
+  // explicitly named colours still resolve
+  assert.equal(CWG.parsePrompt('a blue tech brand').accent, '#7fa8c9');
+  assert.equal(CWG.parsePrompt('golden jewelry').accent, '#e7c873');
+});
+
+test('a stray null element inside items/footerLinks does not crash generate', () => {
+  // an LLM answering the mega-prompt can emit a null (or other non-object)
+  // inside an otherwise-valid array; buildCard/footer read properties off each
+  // element, so generate() must drop the junk rather than throw mid-document
+  const cfg = CWG.withDefaults({
+    field: 'tea',
+    items: [null, { name: 'نگه‌دار', price: '۹' }, 'oops'],
+    footerLinks: [null, { label: 'اینستاگرام', href: 'https://instagram.com/x' }]
+  });
+  assert.deepEqual(cfg.items, [{ name: 'نگه‌دار', price: '۹' }]);
+  assert.equal(cfg.footerLinks.length, 1);
+  const html = CWG.generate({
+    field: 'tea',
+    items: [null, { name: 'نگه‌دار', price: '۹' }],
+    footerLinks: [null, { label: 'اینستاگرام', href: 'https://instagram.com/x' }]
+  });
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.match(html, /نگه‌دار/);
+  assert.match(html, /<a href="https:\/\/instagram\.com\/x">اینستاگرام<\/a>/);
+});
+
