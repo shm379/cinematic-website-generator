@@ -525,3 +525,12 @@ test('a stray null element inside items/footerLinks does not crash generate', ()
   assert.match(html, /<a href="https:\/\/instagram\.com\/x">اینستاگرام<\/a>/);
 });
 
+
+
+test('plain footer labels survive and malformed non-empty lists fall back safely', () => {
+  const cfg = CWG.withDefaults({field: 'tea', items: [null, 12], footerLinks: ['Instagram', 'Contact', null]});
+  assert.ok(cfg.items.length > 0);
+  assert.equal(CWG.withDefaults({field: 'tea', items: []}).items.length, 0);
+  assert.deepEqual(cfg.footerLinks, [{label: 'Instagram', href: '#top'}, {label: 'Contact', href: '#top'}]);
+  assert.match(CWG.generate(cfg), /Instagram/);
+});
