@@ -464,3 +464,25 @@ test('parsePrompt output flows through generate unchanged', () => {
   assert.match(html, /شمس/);
   assert.match(html, /--accent:#e0613e/);
 });
+
+
+test('malformed item names and prototype keys cannot crash the generator', () => {
+  for (const key of ['constructor', '__proto__', 'toString']) {
+    assert.match(CWG.generate({field: key, theme: key}), /<\/html>/);
+  }
+  assert.match(CWG.generate({items: [null, 42, {name: 123}, {name: 45, image: 'https://example.com/photo.jpg'}]}), /123/);
+  assert.match(CWG.generate({footerLinks: [null, {label: 'Contact', href: '#top'}]}), /Contact/);
+});
+test('preset defaults are isolated between requests', () => {
+  const first = CWG.withDefaults({field: 'coffee'});
+  const before = CWG.withDefaults({field: 'coffee'}).items[0].image;
+  first.items[0].image = 'changed';
+  assert.equal(CWG.withDefaults({field: 'coffee'}).items[0].image, before);
+});
+test('accent detection does not match inside unrelated English words', () => {
+  for (const word of ['incredible', 'sublime', 'hundred', 'prose']) {
+    assert.equal(CWG.parsePrompt(word + ' coffee shop').accent, undefined);
+  }
+  assert.ok(CWG.parsePrompt('red coffee shop').accent);
+  assert.ok(CWG.parsePrompt('فروشگاه قرمز').accent);
+});

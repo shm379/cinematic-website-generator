@@ -245,7 +245,7 @@
   };
 
   function presetFor(field) {
-    return PRESETS[field] || PRESETS._default;
+    return Object.prototype.hasOwnProperty.call(PRESETS, field) ? PRESETS[field] : PRESETS._default;
   }
 
   /* ============================================================
@@ -294,7 +294,7 @@
   THEMES._default = THEMES.midnight;
 
   function themeFor(name) {
-    return THEMES[name] || THEMES._default;
+    return Object.prototype.hasOwnProperty.call(THEMES, name) ? THEMES[name] : THEMES._default;
   }
 
   function safeSurface(v, fallback) {
@@ -818,7 +818,7 @@
       // in the middle of the card; the engine hides the <img> instead and this
       // takes over, so a dead URL degrades to the same branded panel a card
       // with no photo would have had.
-      var fbInitial = (item.name || '').trim().charAt(0) || '✦';
+      var fbInitial = String(item.name == null ? '' : item.name).trim().charAt(0) || '✦';
       media = '<div class="card-media-wrap">' +
         '<div class="card-media-fallback" style="background:' + cardMediaStyle(accent, idx) + '" aria-hidden="true">' +
           '<span class="card-glyph">' + esc(fbInitial) + '</span>' +
@@ -826,7 +826,7 @@
         '<img class="card-media" src="' + esc(item.image) + '" alt="' + esc(item.name) + '" loading="lazy" decoding="async" />' +
         '</div>';
     } else {
-      var initial = (item.name || '').trim().charAt(0) || '✦';
+      var initial = String(item.name == null ? '' : item.name).trim().charAt(0) || '✦';
       media = '<div class="card-media card-media-gen" style="background:' + cardMediaStyle(accent, idx) + '">' +
         '<span class="card-glyph">' + esc(initial) + '</span></div>';
     }
@@ -1165,7 +1165,7 @@ staticHeroCss(rtl),
     var named = typeof cfg.theme === 'string' ? themeFor(cfg.theme) : null;
     var passed = (cfg.theme && typeof cfg.theme === 'object') ? cfg.theme : null;
     var themeName = typeof cfg.theme === 'string'
-      ? (THEMES[cfg.theme] ? cfg.theme : 'midnight')
+      ? (Object.prototype.hasOwnProperty.call(THEMES, cfg.theme) ? cfg.theme : 'midnight')
       : ((passed && passed.name) || '');
     var chosen = named || passed;
 
@@ -1183,10 +1183,10 @@ staticHeroCss(rtl),
     // builder read item.image / item.name straight off each entry, so a single
     // null in the array (an LLM dropping one of the three items) would otherwise
     // crash the whole page with "Cannot read properties of null".
-    var overlays = Array.isArray(cfg.overlays) ? cfg.overlays : preset.overlays;
-    var items = Array.isArray(cfg.items)
-      ? cfg.items.filter(function (it) { return it && typeof it === 'object'; })
-      : preset.items;
+    var overlays = (Array.isArray(cfg.overlays) ? cfg.overlays : preset.overlays).map(function (group) { return Array.isArray(group) ? group.slice() : group; });
+    var items = (Array.isArray(cfg.items) ? cfg.items : preset.items)
+      .filter(function (it) { return it && typeof it === 'object' && !Array.isArray(it); })
+      .map(function (it) { return Object.assign({}, it); });
 
     return {
       brand: brand,
