@@ -1187,6 +1187,10 @@ staticHeroCss(rtl),
     var items = (Array.isArray(cfg.items) ? cfg.items : preset.items)
       .filter(function (it) { return it && typeof it === 'object' && !Array.isArray(it); })
       .map(function (it) { return Object.assign({}, it); });
+    // A malformed non-empty list may fall back; an intentional empty list stays empty.
+    if (Array.isArray(cfg.items) && cfg.items.length && !items.length) {
+      items = preset.items.map(function (it) { return Object.assign({}, it); });
+    }
 
     return {
       brand: brand,
@@ -1214,7 +1218,9 @@ staticHeroCss(rtl),
       // Same element guard as items: footerLinksHtml reads l.href / l.label, so
       // a null entry would crash generate().
       footerLinks: Array.isArray(cfg.footerLinks)
-        ? cfg.footerLinks.filter(function (l) { return l && typeof l === 'object'; })
+        ? cfg.footerLinks.map(function (l) {
+            return typeof l === 'string' && l.trim() ? { label: l, href: '#top' } : l;
+          }).filter(function (l) { return l && typeof l === 'object' && !Array.isArray(l); })
         : (lang === 'en'
           ? [{ label: 'Instagram', href: '#top' }, { label: 'Contact', href: '#top' }]
           : [{ label: 'اینستاگرام', href: '#top' }, { label: 'تماس', href: '#top' }]),
