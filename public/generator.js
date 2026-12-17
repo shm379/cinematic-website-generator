@@ -1179,8 +1179,14 @@ staticHeroCss(rtl),
 
     // Guard against non-array shapes (e.g. an LLM emitting a string/object for
     // these) — fall back to the preset so generate() never throws on .map/.slice.
+    // Also drop null / non-object ELEMENTS: buildCard() and the JSON-LD offer
+    // builder read item.image / item.name straight off each entry, so a single
+    // null in the array (an LLM dropping one of the three items) would otherwise
+    // crash the whole page with "Cannot read properties of null".
     var overlays = Array.isArray(cfg.overlays) ? cfg.overlays : preset.overlays;
-    var items = Array.isArray(cfg.items) ? cfg.items : preset.items;
+    var items = Array.isArray(cfg.items)
+      ? cfg.items.filter(function (it) { return it && typeof it === 'object'; })
+      : preset.items;
 
     return {
       brand: brand,
@@ -1205,9 +1211,13 @@ staticHeroCss(rtl),
       newsletterPlaceholder: cfg.newsletterPlaceholder || (lang === 'en' ? 'your email' : 'ایمیل شما'),
       shopLabel: cfg.shopLabel || (lang === 'en' ? 'SHOP' : 'سفارش'),
       footerNote: cfg.footerNote || preset.footerNote,
-      footerLinks: Array.isArray(cfg.footerLinks) ? cfg.footerLinks : (lang === 'en'
-        ? [{ label: 'Instagram', href: '#top' }, { label: 'Contact', href: '#top' }]
-        : [{ label: 'اینستاگرام', href: '#top' }, { label: 'تماس', href: '#top' }]),
+      // Same element guard as items: footerLinksHtml reads l.href / l.label, so
+      // a null entry would crash generate().
+      footerLinks: Array.isArray(cfg.footerLinks)
+        ? cfg.footerLinks.filter(function (l) { return l && typeof l === 'object'; })
+        : (lang === 'en'
+          ? [{ label: 'Instagram', href: '#top' }, { label: 'Contact', href: '#top' }]
+          : [{ label: 'اینستاگرام', href: '#top' }, { label: 'تماس', href: '#top' }]),
       year: cfg.year || (lang === 'en' ? '2026' : '۱۴۰۵'),
       // Optional, and only ever absolute: an empty value means the tag is
       // omitted rather than emitted pointing at nothing.
