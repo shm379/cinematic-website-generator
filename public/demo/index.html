@@ -820,22 +820,24 @@ html.lenis, html.lenis body { height: auto; }
     });
   }
 
-  /* ---------- static reveal: a correct hero with no animation libraries ----
-     Used when GSAP/ScrollTrigger are unavailable (e.g. a blocked CDN — a real
-     scenario for this audience). The hero frame + brand mark stay visible and
-     the collection/newsletter sit at their natural state, instead of the whole
-     page being stranded behind the loader. */
+  /* Static hero when the animation CDN is unavailable. */
   function staticReveal() {
     var title = document.querySelector('#ov1 .title-text');
-    if (title) { title.style.opacity = '1'; title.style.transform = 'none'; }
+    if (title) { title.style.opacity = '1'; title.style.transform = 'none'; title.style.visibility = 'visible'; }
     var brand = document.getElementById('ovBrand');
-    if (brand) brand.style.opacity = '1';
+    if (brand) { brand.style.opacity = '1'; brand.style.visibility = 'visible'; }
+    document.querySelectorAll('#ov1 .word').forEach(function (word) {
+      word.style.opacity = '1';
+      word.style.transform = 'none';
+    });
+    if (lenis) {
+      if (typeof lenis.destroy === 'function') lenis.destroy();
+      lenis = null;
+    }
   }
 
   /* ---------- scroll-driven animation ---------- */
   function buildScroll() {
-    // No animation engine (blocked/slow CDN) → reveal a static hero instead of
-    // throwing, which would otherwise leave the page stuck on the loader.
     if (!window.gsap || !window.ScrollTrigger) { staticReveal(); return; }
     gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true });
@@ -950,7 +952,6 @@ html.lenis, html.lenis body { height: auto; }
       .then(function () {
         sizeCanvas();
         render(0);
-        // Never let a scroll-setup failure trap the page behind the loader.
         try { buildScroll(); } catch (e) { staticReveal(); }
 
         loader.classList.add('hidden');
