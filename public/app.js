@@ -234,7 +234,16 @@
     if (g.overlays && g.overlays.length) cfg.overlays = g.overlays;
     cfg.eyebrow = g.eyebrow || cfg.eyebrow;
     cfg.collectionTitle = g.collectionTitle || cfg.collectionTitle;
-    if (g.items && g.items.length) cfg.items = g.items.map(function (it) { return Object.assign({}, it); });
+    // Merge into the three preset slots rather than replacing the array: the
+    // wizard always renders 3 card editors and indexes cfg.items[0..2], so a
+    // model that returns fewer than 3 items (NabuGate/LLM output is not
+    // guaranteed to honour "exactly 3") would otherwise leave missing slots
+    // undefined and crash editing/generating that card.
+    if (g.items && g.items.length) {
+      cfg.items = cfg.items.map(function (base, idx) {
+        return g.items[idx] ? Object.assign({}, g.items[idx]) : base;
+      });
+    }
     cfg.newsletterTitle = g.newsletterTitle || cfg.newsletterTitle;
     cfg.newsletterSub = g.newsletterSub || cfg.newsletterSub;
     cfg.footerNote = g.footerNote || cfg.footerNote;
