@@ -672,6 +672,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/builder', (req, res) => res.sendFile(path.join(__dirname, 'public', 'builder.html')));
 app.get('/gallery', (req, res) => res.sendFile(path.join(__dirname, 'public', 'gallery.html')));
+app.get('/shops', (req, res) => res.sendFile(path.join(__dirname, 'public', 'shops.html')));
+app.get('/library', (req, res) => res.sendFile(path.join(__dirname, 'public', 'library.html')));
 
 /* Bind to the platform-provided PORT/HOST so reverse proxies (Coolify,
    Docker, Heroku, Railway, …) can reach the container.

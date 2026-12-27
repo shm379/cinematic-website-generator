@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فروشگاه‌های مجازی | NabuPaint</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%2718%27 fill=%27%23ebc995%27/%3E%3C/svg%3E">
+<meta name="theme-color" content="#091916">
+<link rel="stylesheet" href="fonts/vazirmatn.css">
+<link rel="stylesheet" href="shops/store.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="bag" viewBox="0 0 24 24"><path d="M5 7h14l1.25 14H3.75zM8 9V6a4 4 0 1 1 8 0v3"/></symbol>
+ <symbol id="heart" viewBox="0 0 24 24"><path d="M12 21 3.2 12.2C-2.5 6.4 5.1-1.3 11.1 4.7l.9.9.9-.9c6-6 13.6 1.7 7.9 7.5Z"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18M10 5l-7 7 7 7"/></symbol>
+ <symbol id="spin" viewBox="0 0 24 24"><path d="M5 8c-7 2-4.5 8 7 8 13 0 14-7 5-8M8 12l4 4-4 4"/><circle cx="11" cy="6" r="2.7"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M6 3v18l15-9Z"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16"/></symbol>
+ <symbol id="corner" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+ <symbol id="edit" viewBox="0 0 24 24"><path d="M4 19h16M4 5h16M4 12h16M8 3v4M16 10v4M9 17v4"/></symbol>
+ <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+ <symbol id="size" viewBox="0 0 24 24"><path d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></symbol>
+</svg>
+<header>
+ <a href="#home" class="logo" dir="ltr"><svg id="flower" viewBox="0 0 40 40" aria-hidden="true"></svg><span id="wordmark"></span></a>
+ <nav><a href="#collection" id="navShop">مجموعه</a><button data-do="try" id="navTry">اتاق پرو</button><button data-do="tour">تور مجازی</button><a href="#info">راهنما</a></nav>
+ <div class="row tools">
+  <button class="switch" data-do="shops">فروشگاه‌ها <svg><use href="#down"/></svg></button>
+  <button class="icon" data-do="saved" aria-label="علاقه‌مندی‌ها"><svg><use href="#heart"/></svg></button>
+  <button class="icon" data-do="cart" aria-label="سبد خرید"><svg><use href="#bag"/></svg><span id="count">۰</span></button>
+  <button class="icon mobile" data-do="menu" aria-label="فهرست"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h14"/></svg></button>
+ </div>
+ <div id="progress"></div>
+</header>
+<main>
+ <section id="home" aria-label="داستان فروشگاه">
+  <div class="stage">
+   <div id="cover" class="scene current"></div>
+   <div id="making" class="scene"><canvas id="render"></canvas><div id="drawing"></div></div>
+   <div id="reveal" class="scene"><div class="portrait" id="storyFrame"></div></div>
+   <div id="storyCopy"></div>
+   <div class="storyFoot">
+    <div class="row"><span id="index" dir="ltr">01 / 03</span><div id="chapters" dir="ltr"></div></div>
+    <button id="scroll" data-do="next">روایت را ورق بزنید <svg><use href="#down"/></svg></button>
+    <button id="movie" class="row" data-do="movie"></button>
+   </div>
+  </div>
+ </section>
+ <section id="collection" class="wrap">
+  <div class="sectionTitle">
+   <div><small id="series"></small><h2 id="collectionTitle"></h2></div>
+   <div class="row filters"><button id="model" data-do="model">تغییر مدل</button>
+    <select id="sort" aria-label="ترتیب محصولات"><option value="0">ترتیب پیشنهادی</option><option value="1">ارزان‌تر</option><option value="-1">گران‌تر</option></select>
+   </div>
+  </div>
+  <div id="products"></div>
+ </section>
+ <section id="visit">
+  <div><small dir="ltr">360° &nbsp; / &nbsp; PRIVATE TOUR</small><h2 id="tourTitle"></h2><button class="primary" data-do="tour"><svg><use href="#spin"/></svg> ورود به تور مجازی</button></div>
+ </section>
+ <section class="wrap" id="info"><div><small dir="ltr">SERVICE</small><h2>راهنمای خرید</h2></div><div id="questions"></div></section>
+</main>
+<footer class="wrap row"><span id="brand"></span><button data-do="orders">سفارش‌های من</button><button data-do="edit" class="row"><svg><use href="#edit"/></svg>ساخت فروشگاه من</button><a href="library.html" id="back">NabuPaint ↗</a><a href="#home">بازگشت به بالا ↑</a></footer>
+<dialog id="tour" aria-label="تور مجازی">
+ <canvas id="view" tabindex="0" aria-label="برای چرخش بکشید یا از کلیدهای جهت استفاده کنید"></canvas><div id="pins"></div>
+ <div class="tourBar row"><button class="icon" data-do="exitTour" aria-label="خروج از تور"><svg><use href="#close"/></svg></button>
+  <strong id="roomTitle"></strong><button class="icon" data-zoom="1" aria-label="نزدیک‌تر">+</button><button class="icon" data-zoom="-1" aria-label="دورتر">−</button>
+  <button class="icon" data-do="cart" aria-label="سبد خرید"><svg><use href="#bag"/></svg></button>
+ </div>
+ <div id="stops" class="row"></div><p id="guide" role="status"></p>
+</dialog>
+<dialog id="modal" aria-labelledby="modalTitle">
+ <div class="modalTop row"><strong id="modalTitle"></strong><button class="icon" data-do="close" aria-label="بستن"><svg><use href="#close"/></svg></button></div>
+ <div id="panel"></div>
+</dialog>
+<div id="message" role="status"></div>
+<noscript>برای تماشای تور و پرو، جاوااسکریپت را فعال کنید.</noscript>
+<script src="shops/story.js"></script>
+<script src="shops/tour.js"></script>
+<script src="shops/store.js"></script>
+</body>
+</html>

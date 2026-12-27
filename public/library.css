@@ -128,3 +128,12 @@ summary{cursor:pointer;font-size:14px}
  .pages{gap:10px;font-size:12px}footer{flex-wrap:wrap;font-size:12px}
 }
 @media(max-width:390px){.actions button svg{width:16px}#saved b,#customize svg{display:none}.brand{font-size:17px}}
+.stores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;padding-top:26px}
+.stores a{display:flex;flex-direction:column;justify-content:center;min-height:clamp(110px,10vw,164px);padding:18px 6%;border-radius:16px;background:linear-gradient(90deg,transparent 34%,#0a0b1070),var(--cover) 36% 38%/cover;border:1px solid #ffffff20}
+.stores a:hover{border-color:var(--violet)}
+.stores .silk{--cover:url("shops/silk.webp")}
+.stores .atelier{--cover:url("shops/atelier.webp")}
+.stores .gelato{--cover:url("shops/gelato.webp")}
+.stores strong{font-size:clamp(17px,1.5vw,26px)}
+.stores span{color:#f7deb6;font-size:14px;margin-top:6px}
+@media(max-width:780px){.stores{display:flex;gap:12px;overflow:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.stores a{flex:0 0 min(305px,83%);scroll-snap-align:start}}
