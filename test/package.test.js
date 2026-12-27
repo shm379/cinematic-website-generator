@@ -35,8 +35,8 @@ function run(args, opts) {
 test('the package ships only what a consumer needs', () => {
   // the repo carries ~33MB of demo frames and source assets; none of it
   // belongs in the tarball, which the files allowlist is what guarantees
-  assert.deepEqual(pkg.files, ['lib/', 'bin/', 'public/generator.js', 'public/studios.js', 'README.md', 'LICENSE']);
-  for (const f of ['lib/index.js', 'bin/cinemate.js', 'public/generator.js', 'public/studios.js', 'LICENSE', 'README.md']) {
+  assert.deepEqual(pkg.files, ['lib/', 'bin/', 'public/generator.js', 'public/studios.js', 'public/scene-models.js', 'public/concepts.js', 'public/cinema.js', 'README.md', 'LICENSE']);
+  for (const f of ['lib/index.js', 'bin/cinemate.js', 'public/generator.js', 'public/studios.js', 'public/scene-models.js', 'public/concepts.js', 'public/cinema.js', 'LICENSE', 'README.md']) {
     assert.ok(fs.existsSync(path.join(__dirname, '..', f)), 'missing from the repo: ' + f);
   }
   assert.equal(pkg.main, 'lib/index.js');

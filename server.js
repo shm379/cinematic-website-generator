@@ -63,7 +63,11 @@ app.post('/api/generate', (req, res) => {
 app.get('/api/site', (req, res) => {
   try {
     const q = req.query || {};
-    const cfg = { field: q.field, brand: q.brand, lang: q.lang, accent: q.accent, theme: q.theme, surface: q.surface };
+    const cfg = {
+      template: q.template, finish: q.finish, field: q.field, brand: q.brand,
+      palette: typeof q.palette === 'string' && /^\d+$/.test(q.palette) ? Number(q.palette) : undefined,
+      lang: q.lang, accent: q.accent, theme: q.theme, surface: q.surface
+    };
     res.type('html').send(CWG.generate(cfg));
   } catch (err) {
     res.status(400).type('text').send('Could not generate: ' + (err && err.message));

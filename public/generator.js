@@ -16,9 +16,9 @@
  * UMD: usable both in the browser (window.CWG) and via require() in Node.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./studios.js'));
-  else root.CWG = factory(root.CineStudios);
-})(typeof self !== 'undefined' ? self : this, function (studios) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./studios.js'),require('./cinema.js'));
+  else root.CWG = factory(root.CineStudios,root.Cinema);
+})(typeof self !== 'undefined' ? self : this, function (studios,cinema) {
   'use strict';
 
   /* ============================================================
@@ -1160,6 +1160,22 @@ staticHeroCss(rtl),
      ============================================================ */
   function withDefaults(input) {
     var cfg = input || {};
+    var entry = cinema && cinema.lookup(cfg.template);
+    if (cfg.template && !entry) throw new Error('Unknown cinematic template');
+    if (entry) {
+      var seed = cinema.defaults(entry.id,cfg.lang);
+      // URL/API callers can supply undefined values. They must not erase defaults.
+      var overrides = Object.fromEntries(Object.entries(cfg).filter(function (pair) { return pair[1]!=null; }));
+      if (Number.isInteger(cfg.palette) && cinema.palettes[cfg.palette]) {
+        [seed.bg,seed.fg,seed.accent] = cinema.palettes[cfg.palette];
+      }
+      if (cfg.theme) {
+        delete seed.bg;
+        delete seed.fg;
+        delete seed.accent;
+      }
+      cfg = Object.assign({},seed,overrides,{field:entry.field});
+    }
     var preset = presetFor(cfg.field);
     var lang = cfg.lang || 'fa';
     /* Theme resolution. `theme` accepts either form:
@@ -1202,6 +1218,11 @@ staticHeroCss(rtl),
 
     return {
       brand: brand,
+      ...(entry ? {
+        template: entry.id,
+        palette: Number.isInteger(cfg.palette) && cinema.palettes[cfg.palette] ? cfg.palette : seed.palette,
+        finish: typeof cfg.finish==='string' && /^#[0-9a-f]{6}$/i.test(cfg.finish) ? cfg.finish : seed.finish
+      } : {}),
       ...(isStudio(cfg.field) ? {
         finishes: studiosByField[cfg.field].colors.map(function (color, i) {
           var custom = Array.isArray(cfg.finishes) && cfg.finishes[i];
@@ -1252,7 +1273,7 @@ staticHeroCss(rtl),
   /* ============================================================
      generate — produce the full single-file HTML document
      ============================================================ */
-  function generate(input) {
+  function generate(input, options) {
     var c = withDefaults(input);
     var lang = c.lang;
     var rtl = lang !== 'en';
@@ -1347,6 +1368,13 @@ staticHeroCss(rtl),
       });
     }
     var jsonLd = '<script type="application/ld+json">' + jsonForScript(ld) + '</scr' + 'ipt>\n';
+
+    if (c.template) {
+      return cinema.render(c, {
+        esc: esc, safeHref: safeHref, jsonForScript: jsonForScript,
+        head: socialMeta + jsonLd + (rtl ? vazirFace : '')
+      }, options && options.thumbnail === true);
+    }
 
     if (isStudio(c.field)) {
       return studios.studio(c, {
@@ -1568,6 +1596,7 @@ jsonLd +
     presetFor: presetFor,
     parsePrompt: parsePrompt,
     presets: PRESETS,
+    templates: cinema ? cinema.list : [],
     isStudio: isStudio,
     themes: THEMES,
     themeFor: themeFor,

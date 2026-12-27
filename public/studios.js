@@ -30,6 +30,48 @@
         return [radius * sin(a), y + (y2 - y) * (t - n), scale * radius * cos(a)];
       }, material, profile.length - 1, 192);
     }
+    // Reusable solids for the additional scene variants. All transforms
+    // happen in model coordinates so rotations also turn handles and feet.
+    function oval(x,y,z,w,h,d,material='body',flutes=0) {
+      surface((a,v)=>{
+        const t=PI*v, r=sin(t)*(flutes ? 1+.022*cos(flutes*a) : 1);
+        return [x+w*r*sin(a), y-h*cos(t), z+d*r*cos(a)];
+      },material,32,flutes?144:64);
+    }
+    function hoop(x,y,z,w,h,r,material='body',yaw=0,pitch=0) {
+      surface((a,v)=>{
+        const b=2*PI*v, u=(w+r*cos(a))*sin(b), t=(h+r*cos(a))*cos(b);
+        const d=t*sin(pitch)+r*sin(a)*cos(pitch);
+        return [x+u*cos(yaw)+d*sin(yaw),y+t*cos(pitch)-r*sin(a)*sin(pitch),
+          z-u*sin(yaw)+d*cos(yaw)];
+      },material,80,16);
+    }
+    function rod(x,y,z,r,bottom,material='brass',dx=0,dz=0) {
+      surface((a,v)=>[x+dx*v+r*sin(a),y+v*(bottom-y),z+dz*v+r*cos(a)],material,1,24);
+    }
+    function disk(x,y,z,r,h,material='body') {
+      const rim=[[0,0],[0,.96],[.16,1],[.84,1],[1,.96],[1,0]];
+      surface((a,v)=>{
+        const [t,w]=rim[Math.round(v*5)];
+        return [x+w*r*sin(a),y+t*h,z+w*r*cos(a)];
+      },material,5,80);
+    }
+    function vessel(profile, flutes=0, depth=0) {
+      const [y,r]=profile[0], [base]=profile[profile.length-1];
+      lathe([[y+.10,0],[y+.10,r*.84],[y,r*.86],[y-.006,r*.94],...profile,[base,0]],
+        'body',flutes,depth);
+      hoop(0,y,0,r*.94,r*.94,.006,'brass',0,PI/2);
+    }
+    function pendant(x,top,r) {
+      rod(x,-.56,0,.005,top);
+      disk(x,top,0,.032,.049,'brass');
+      oval(x,top+.045+r,0,r,r,r,'light');
+    }
+    function cap(x,y,r) {
+      disk(x,y,0,r*.65,.064,'brass');
+      disk(x,y-.076,0,r,.08,'ink');
+      disk(x,y-.071,0,r*1.01,.009,'brass');
+    }
     if (kind === 'scarf') {
       // Matte porcelain bust. A tapered jaw and soft nose define the profile.
       surface((a, v) => {
@@ -40,12 +82,20 @@
           .178*w*cos(a)+.068+.016*h+.028*nose+.006*brow];
       }, 'porcelain');
       lathe([[0,.09],[.13,.105],[.18,.139],[.24,.213],[.29,.272],[.34,.286],[.426,.28],[.44,.27],[.44,0]],'porcelain',0,0,.54);
+      if (style===6) {
+        // Crown wrap with crossed pleats and a gold side pin.
+        surface((a,v)=>{
+          const t=2.16*v, c=cos(a), s=sin(a);
+          const pleat=.009*sin(26*t+5*abs(s+.22));
+          const r=sin(t)*(.244+pleat);
+          return [r*s, -.235-.25*cos(t)-v*v*(.225*c-.024*abs(s)), .012+r*c*1.1];
+        },'hood',88,144);
+        oval(.13,-.349,.238,.025,.025,.022,'brass');
+        return meshes;
+      }
       // An oval face opening sweeps over the crown, around the neck and
       // out over the shoulders. The hem and folds vary independently.
-      const spread = [.31,.37,.275,.4,.234,.34][style];
-      const skew = [0,.105,-.08,0,.05,-.14][style];
-      const fall = [.191,.184,.242,.132,.055,.18][style];
-      const edge = [.76,.68,.8,.86,.72,.74][style];
+      const edge = [.76,.68,.8,.86,.72,.74,.77,.75,.82,.71][style];
       // Hood and mantle in horizontal rings, open from forehead to chin.
       surface((a,v) => {
         const y = -.47+.90*v;
@@ -63,16 +113,280 @@
         const z = top*c*(r+.039-.075*k)+.028;
         return [x, y - k*k*(.115-.05*front + .022*sin(t+style)), z];
       },'hood',128,192);
-      // Overlapping drape with catenary ridges, inset woven hem.
-      surface((a,v) => {
-        const s=sin(a), c=cos(a), f=max(c,0), b=pow(f,2.6);
-        const line=.035+.029*b-.124*(1-b)+skew*s;
-        const hem=.196+fall*b+skew*s+.015*cos(3*a+style);
-        const y=line*(1-v)+hem*v;
-        const fold=.009*sin((15+style)*v+3*s+style)+.004*cos(32*v+5*s);
-        const r=(.253+v*(spread-.193)+.006*sin(12*a+v*3+style)*v);
-        return [s*(r+fold),y,c*(.263+.058*v+fold+.016*sin(10*a+style)*v)+.043];
-      }, 'wrap',80,160);
+      if (style===7) {
+        // Long cape with a gathered collar and flared lower hem.
+        surface((a,v)=>{
+          const radius=.241+.162*pow(v,1.7)+.012*sin(22*a+3*v)*v;
+          return [radius*sin(a),-.027+.416*v+.082*cos(a)*(1-v)+.023*sin(4*a)*v,
+            .02+radius*cos(a)*(.99-.29*v)];
+        },'wrap',48,144);
+        hoop(0,.056,.006,.235,.24,.018,'wrap',0,PI/2);
+      } else if (style===8) {
+        for(const sign of [-1,1]) {
+          surface((a,v)=>{
+            const s=sin(a), c=cos(a);
+            const r=.246+.085*v+.009*sin(v*18+sign*3*s);
+            return [r*s,.015+.228*v+sign*s*.14+.065*c,.038+r*c*(1+.065*sign*s)+sign*.015];
+          },'wrap',56,112);
+        }
+      } else if (style===9) {
+        surface((a,v)=>{
+          const r=.239+.165*v+v*.024*sin(28*a+v*1.5);
+          return [r*sin(a),-.02+v*.32+.087*cos(a),.03+r*cos(a)*(1-.18*v)];
+        },'wrap',42,224);
+      } else {
+        const spread = [.31,.37,.275,.4,.234,.34][style];
+        const skew = [0,.105,-.08,0,.05,-.14][style];
+        const fall = [.191,.184,.242,.132,.055,.18][style];
+        // Overlapping drape with catenary ridges, inset woven hem.
+        surface((a,v) => {
+          const s=sin(a), c=cos(a), f=max(c,0), b=pow(f,2.6);
+          const line=.035+.029*b-.124*(1-b)+skew*s;
+          const hem=.196+fall*b+skew*s+.015*cos(3*a+style);
+          const y=line*(1-v)+hem*v;
+          const fold=.009*sin((15+style)*v+3*s+style)+.004*cos(32*v+5*s);
+          const r=(.253+v*(spread-.193)+.006*sin(12*a+v*3+style)*v);
+          return [s*(r+fold),y,c*(.263+.058*v+fold+.016*sin(10*a+style)*v)+.043];
+        }, 'wrap',80,160);
+      }
+    } else if (kind === 'ceramics' && style>=3) {
+      if (style===3) {
+        vessel([[-.37,.133],[-.34,.128],[-.31,.08],[-.2,.094],[-.13,.191],
+          [-.065,.226],[.05,.223],[.16,.18],[.27,.097],[.33,.083],[.35,.133],[.38,.133]],24,.012);
+        for(const side of [-1,1]) hoop(.168*side,-.155,0,.112,.149,.023);
+      } else if (style===4) {
+        surface((a,v)=>{
+          const t=PI*v, r=.108+.125*(1-cos(t))+.02*cos(9*a)*v;
+          const y=.149-.316*v*v+.032*sin(PI*v)*cos(9*a);
+          return [r*sin(a),y+.038*v*cos(9*a),r*cos(a)];
+        },'body',44,144);
+        disk(0,.136,0,.117,.06,'brass');
+      } else if (style===5) {
+        vessel([[-.4,.069],[-.37,.071],[-.355,.054],[-.121,.063],[-.08,.118],
+          [-.034,.165],[.023,.18],[.325,.18],[.36,.165],[.38,.135]],36,.022);
+        disk(0,-.224,0,.063,.027,'brass');
+      } else if (style===6) {
+        oval(0,.05,0,.25,.193,.224,'body',20);
+        hoop(.222,.021,0,.102,.105,.023,'brass');
+        surface((a,v)=>{
+          const radius=.078-.042*sin(v*2.3);
+          return [-.154-.201*v+radius*sin(a),.095-.258*v*v,radius*cos(a)];
+        },'body',32,48);
+        disk(0,-.153,0,.159,.035);
+        oval(0,-.18,0,.047,.04,.047,'brass');
+        disk(0,.215,0,.152,.029);
+      } else if (style===7) {
+        vessel([[-.21,.204],[-.17,.207],[-.069,.246],[.014,.259],
+          [.12,.248],[.183,.213],[.205,.151],[.222,.14]],26,.018);
+        hoop(.253,-.01,0,.123,.135,.033);
+      } else if (style===8) {
+        oval(0,.208,0,.233,.159,.233,'body',24);
+        oval(0,-.061,0,.162,.145,.162);
+        oval(0,-.242,0,.244,.081,.244,'body',32);
+        vessel([[-.38,.093],[-.305,.065]]);
+        disk(0,.073,0,.109,.024,'brass');
+      } else {
+        surface((a,v)=>{
+          const radius=.162+.064*sin(PI*v)+.035*cos(6*a-6*v);
+          return [radius*sin(a),-.35+.7*v,radius*cos(a)];
+        },'body',64,120);
+        disk(0,.348,0,.124,.02,'brass');
+      }
+    } else if (kind === 'lighting' && style>=3) {
+      if(style===3) {
+        pendant(0,-.088,.109);
+        rod(0,-.263,0,.026,-.05);
+        for(let i=0;i<3;i++) {
+          const r=.334-i*.076, y=-.04-i*.093;
+          disk(0,y,0,r,.022);
+          disk(0,y+.022,0,r*.94,.009,'brass');
+        }
+      } else if(style===4) {
+        pendant(0,-.172,.122);
+        rod(0,-.304,0,.018,-.131);
+        for(let i=0;i<10;i++) hoop(0,-.025,0,.273,.281,.009,'body',i*PI/10);
+        disk(0,.249,0,.043,.032,'brass');
+      } else if(style===5) {
+        for(const side of [-1,1]) {
+          const x=.183*side, top=-.201+.102*side;
+          pendant(x,top,.118);
+          oval(x,top+.108,0,.154,.11,.154,'body',28);
+          disk(x,top+.149,0,.144,.014,'brass');
+        }
+      } else if(style===6) {
+        disk(0,.299,0,.174,.035,'brass');
+        rod(0,-.276,0,.014,.303,'ink');
+        lathe([[-.37,.147],[-.355,.15],[-.136,.229],[-.125,.23]],'body',36,.019);
+        disk(0,-.136,0,.229,.011,'brass');
+        oval(0,-.167,0,.067,.067,.067,'light');
+      } else if(style===7) {
+        pendant(0,-.359,.162);
+        surface((a,v)=>{
+          const r=.097+.122*sin(PI*v)+.007*cos(42*PI*v);
+          return [r*sin(a),-.337+.596*v,r*cos(a)];
+        },'body',126,72);
+        for(const y of [-.351,.252]) disk(0,y,0,.111,.022,'ink');
+      } else if(style===8) {
+        pendant(0,-.19,.184);
+        surface((a,v)=>{
+          const t=v*PI/2, r=(.281+.051*cos(8*a))*sin(t);
+          return [r*sin(a),-.167+.242*(1-cos(t))+.065*cos(8*a)*v,r*cos(a)];
+        },'body',34,160);
+      } else {
+        pendant(0,-.142,.084);
+        disk(0,-.37,0,.042,.013,'brass');
+        // Three light cables suspend each inclined hoop from a shared hub.
+        for(let i=-1;i<=1;i++) {
+          const r=.303-.055*abs(i);
+          for(let j=0;j<3;j++) {
+            const t=j*2*PI/3, u=r*sin(t), d=r*cos(t)*cos(.35*i);
+            rod(0,-.37,0,.0025,i*.117-r*cos(t)*sin(.35*i),'brass',
+              u*cos(.68*i)+d*sin(.68*i), -u*sin(.68*i)+d*cos(.68*i));
+          }
+          hoop(0,i*.117,0,r,r,.019,'body',.68*i,PI/2+.35*i);
+          hoop(0,i*.117,0,r-.02,r-.02,.009,'light',.68*i,PI/2+.35*i);
+        }
+      }
+    } else if (kind === 'objects' && style>=3) {
+      if(style===3) {
+        surface((a,v)=>{
+          const t=v*2*PI, x=.313*cos(t), y=.151*sin(2*t);
+          const normal=Math.atan2(.302*cos(2*t),-.313*sin(t))+PI/2;
+          return [x+.082*sin(a)*cos(normal),y+.082*sin(a)*sin(normal),
+            .093*sin(t)+.082*cos(a)];
+        },'metal',168,32);
+      } else if(style===4) {
+        for(const sign of [-1,1]) {
+          surface((a,v)=>{
+            const t=3*PI*v, r=sign*.18+.044*sin(a);
+            return [r*sin(t),.71*(v-.5)+.043*cos(a),r*cos(t)];
+          },'metal',104,24);
+        }
+        for(let i=0;i<12;i++) {
+          const v=i/11, t=3*PI*v;
+          surface((a,f)=>[(f-.5)*.36*sin(t)+.01*cos(t)*sin(a),
+            .71*(v-.5)+.01*cos(a),(f-.5)*.36*cos(t)-.01*sin(t)*sin(a)],'brass',1,16);
+        }
+      } else if(style===5) {
+        oval(0,0,0,.112,.112,.112,'brass');
+        for(let i=0;i<4;i++) hoop(0,0,0,.164+i*.064,.164+i*.064,.023,'metal',i*.88,i*.36);
+      } else if(style===6) {
+        for(let i=0;i<6;i++) {
+          const r=.047+i*.052;
+          surface((a,v)=>{
+            const t=a+.16*i, w=r/Math.sqrt(abs(sin(a))+abs(cos(a)));
+            const u=w*(1-.12*v)/(max(abs(sin(a)),abs(cos(a))));
+            return [u*sin(t),-.325+.102*i+.086*(1-v),u*cos(t)];
+          },i===2?'brass':'metal',2,64);
+          disk(0,-.333+.102*i,0,r,.014,'ink');
+        }
+      } else if(style===7) {
+        surface((a,v)=>{
+          const t=4.7*PI*v, r=.029+.267*v+.091*v*cos(a);
+          return [r*sin(t),r*cos(t),.2*(.5-v)+.091*v*sin(a)];
+        },'metal',192,32);
+      } else if(style===8) {
+        for(let i=0;i<6;i++){
+          const r=.12+.123*pow(sin(i*.68),2);
+          hoop(0,-.28+i*.111,0,r,r,.052,i===3?'brass':'metal',0,PI/2);
+        }
+      } else {
+        for(let i=-1;i<=1;i++) hoop(i*.178,0,0,.149,.225,.042,i===0?'brass':'metal',i*.71,i*.43);
+      }
+    } else if (kind === 'tables' && style>=3) {
+      if(style===3) {
+        disk(0,-.208,0,.326,.045);
+        for(let i=0;i<3;i++) {
+          const a=i*2*PI/3;
+          rod(.143*sin(a),-.17,.143*cos(a),.029,.284,'brass',.105*sin(a),.105*cos(a));
+        }
+      } else if(style===4) {
+        for(const side of [-1,1]) {
+          const x=side*.179, y=-.16+side*.084;
+          disk(x,y,0,.211,.039);
+          rod(x,y+.025,0,.043,.234,'brass');
+          disk(x,.222,0,.155,.025);
+        }
+      } else if(style===5) {
+        disk(0,-.226,0,.32,.046);
+        lathe([[-.183,.134],[-.152,.086],[-.115,.047],[.12,.043],
+          [.162,.065],[.21,.137],[.24,.231],[.25,.231],[.25,0]],'brass');
+      } else if(style===6) {
+        disk(0,-.272,0,.331,.029,'porcelain');
+        for(let i=0;i<3;i++) hoop(0,.004,0,.225,.225,.029,'body',i*PI/3);
+        disk(0,.227,0,.141,.035,'brass');
+      } else if(style===7) {
+        disk(0,-.218,0,.337,.048);
+        for(const z of [-.113,.113]) {
+          surface((a,v)=>{
+            const t=(v-.5)*PI,r=.184+.046*cos(a);
+            return [r*sin(t),.038-r*cos(t),z+.046*sin(a)];
+          },'body',48,32);
+          for(const x of [-.184,.184]) rod(x,.037,z,.046,.26,'body');
+        }
+      } else if(style===8) {
+        for(const y of [-.214,.226]) {
+          surface((a,v)=>{
+            const r=.243/max(abs(cos(a)),abs(sin(a)));
+            const s=v===0||v===1 ? 0 : r;
+            return [s*sin(a),y+.043*v,s*cos(a)];
+          },'body',3,64);
+        }
+        for(const side of [-1,1]) {
+          for(let i=0;i<10;i++) {
+            const t=(i-4.5)*.046;
+            rod(.209*side,-.193,t,.014,.248,'brass');
+            rod(t,-.193,.209*side,.014,.248,'brass');
+          }
+        }
+      } else {
+        for(const y of [-.182,.145]) {
+          disk(0,y,0,.297,.036);
+          hoop(0,y,0,.295,.295,.013,'brass',0,PI/2);
+        }
+        for(let i=0;i<4;i++) rod(.18*(i%2?1:-1),-.171,i<2?.18:-.18,.019,.271,'ink');
+      }
+    } else if (kind === 'flacon' && style>=3) {
+      if(style===3){
+        oval(0,.05,0,.286,.286,.169,'body',36);
+        cap(0,-.28,.105);
+        disk(0,.297,0,.143,.032,'brass');
+      } else if(style===4) {
+        disk(0,-.25,0,.125,.629);
+        cap(0,-.291,.125);
+        disk(0,.36,0,.131,.025,'brass');
+        for(const y of [-.151,.181]) disk(0,y,0,.128,.008,'brass');
+      } else if(style===5) {
+        surface((a,v)=>{
+          const b=PI*(v-.5), x=.303*pow(sin(a),3);
+          const y=-(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))*.019;
+          return [x*cos(b),y*cos(b)+.027,.133*sin(b)];
+        },'body',40,128);
+        cap(0,-.18,.08);
+      } else if(style===6) {
+        surface((a,v)=>{
+          const profile=[[-.223,.05],[-.097,.326],[.021,.326],[.313,.093],[.314,0]];
+          const [y,r]=profile[Math.round(v*4)];
+          return [r*sin(a),y,r*cos(a)];
+        },'body',4,9);
+        cap(0,-.266,.107);
+      } else if(style===7) {
+        oval(-.067,.103,0,.229,.209,.195,'body',32);
+        cap(-.067,-.145,.082);
+        hoop(.095,-.201,0,.157,.076,.013,'ink');
+        oval(.286,-.124,0,.102,.108,.099,'body',18);
+      } else if(style===8) {
+        for(const side of [-1,1]) {
+          const x=side*.146, y=-.168+side*.073;
+          disk(x,y,0,.124,.323-y,side<0?'body':'porcelain');
+          cap(x,y-.047,.107);
+          disk(x,.292,0,.128,.024,'brass');
+        }
+      } else {
+        hoop(0,.042,0,.212,.212,.105);
+        cap(0,-.3,.108);
+        disk(0,.326,0,.14,.023,'brass');
+      }
     } else if (kind === 'ceramics') {
       const path = [];
       for (let i=0;i<=80;i++) {
@@ -117,9 +431,9 @@
 
   // Orthographic software renderer. Interpolate depth and diffuse/specular
   // light across each triangle. Repaint on user input only.
-  function paint(canvas, meshes, angle, hex, kind, quality, finish=0, print=null) {
+  function paint(canvas, meshes, angle, hex, kind, quality, finish=0, print=null, lightAngle=0) {
     const w=quality, h=w;
-    if (canvas.width!==w) canvas.width=canvas.height=w;
+    if (canvas.width!==w || canvas.height!==h) {canvas.width=w;canvas.height=h;}
     const ctx=canvas.getContext('2d');
     const image=ctx.createImageData(w,h), pixels=image.data;
     const depth=new Float32Array(w*h).fill(-Infinity);
@@ -128,6 +442,8 @@
     const up=Math.sin(pitch), forward=Math.cos(pitch);
     const size=kind==='scarf' ? .95 : kind==='lighting' ? 1.14 : 1.06;
     const offset=kind==='lighting' ? .57 : .51;
+    const lightX=-.62*Math.cos(lightAngle)+.55*Math.sin(lightAngle);
+    const lightY=-.55*Math.cos(lightAngle)-.62*Math.sin(lightAngle);
     const materials={porcelain:'#f2e3ce',brass:'#dcb579',light:'#fff2c2',ink:'#262322'};
     function triangle(a,b,c,rgb,printed) {
       const minX=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)));
@@ -167,7 +483,7 @@
       }
     }
     for(const {points,material,rows,cols} of meshes) {
-      const color=materials[material]||hex;
+      const color=material[0]==='#' ? material : materials[material]||hex;
       const rgb=color.slice(1).match(/../g).map(x=>parseInt(x,16));
       const metal=material==='metal'||material==='brass';
       const fabric=material==='hood'||material==='wrap';
@@ -186,9 +502,9 @@
         let nx=ay*bz-az*by, ny=az*bx-ax*bz, nz=ax*by-ay*bx;
         const length=(Math.hypot(nx,ny,nz)||1)*(nz<0?-1:1);
         nx/=length; ny/=length; nz/=length;
-        const key=Math.max(0,-.62*nx-.55*ny+.56*nz);
+        const key=Math.max(0,lightX*nx+lightY*ny+.56*nz);
         const edge=Math.pow(1-nz,3);
-        const spec=Math.pow(Math.max(0,-.35*nx-.31*ny+.883*nz),metal?28:12);
+        const spec=Math.pow(Math.max(0,.565*(lightX*nx+lightY*ny)+.883*nz),metal?28:12);
         let l=.51+.68*key+.14*edge, s=spec*(fabric?27:19)+edge*14;
         if(metal) {
           l=.32+.68*key+.32*Math.cos(9*ny+3*nx);
