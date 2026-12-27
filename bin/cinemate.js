@@ -23,7 +23,7 @@ const FLAG_ALIASES = {
 
 // Options that take a value; anything else is a boolean switch.
 const TAKES_VALUE = new Set([
-  'brand', 'field', 'theme', 'surface', 'lang', 'accent', 'bg', 'fg',
+  'brand', 'field', 'template', 'theme', 'surface', 'lang', 'accent', 'bg', 'fg',
   'prompt', 'url', 'image', 'out', 'config', 'title', 'description'
 ]);
 
@@ -77,6 +77,7 @@ function help() {
     '        --config <file>     a JSON config file; CLI flags override it',
     '',
     '  LOOK',
+    '        --template <id>    use a complete 3D design, e.g. scarf-01-split-turn',
     '    -t, --theme <theme>     ' + themes,
     '        --surface <kind>    soft | sharp | glass — the card treatment',
     '    -a, --accent <#hex>     override the theme accent colour',
@@ -139,7 +140,7 @@ function buildConfig(opts) {
   // A prompt seeds the config; explicit flags below still win over what it inferred.
   if (opts.prompt) config = Object.assign(config, cinemate.parsePrompt(opts.prompt));
 
-  const direct = ['brand', 'field', 'theme', 'surface', 'lang', 'accent', 'bg', 'fg', 'url', 'title', 'description'];
+  const direct = ['brand', 'field', 'template', 'theme', 'surface', 'lang', 'accent', 'bg', 'fg', 'url', 'title', 'description'];
   for (const key of direct) if (opts[key]) config[key] = opts[key];
   if (opts.image) config.ogImage = opts.image;
 
