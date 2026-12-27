@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پیش‌نمایش طرح سه‌بعدی</title>
+<style>
+@font-face{font-family:Vazir;src:url(fonts/vazirmatn/Vazirmatn-Regular.woff2);font-display:swap}
+body{display:flex;flex-direction:column;margin:0;background:#292620;color:white;height:100vh;height:100dvh;font:14px Vazir,Tahoma,sans-serif}
+nav{display:flex;align-items:center;justify-content:space-between;padding:0 5%}
+a{display:inline-block;text-decoration:none;color:inherit;padding:11px 0}
+a:hover{text-decoration:underline}
+iframe{border:0;background:#f7f6f2;width:100%;flex:1;min-height:0}
+</style>
+</head>
+<body>
+<nav><a href="studios.html">→ همهٔ طرح‌ها</a><a id="edit" href="builder.html">ویرایش طرح ←</a></nav>
+<iframe title="پیش‌نمایش تعاملی"></iframe>
+<script src="studios.js"></script>
+<script src="generator.js"></script>
+<script>
+  const field = new URLSearchParams(location.search).get('field');
+  if (CWG.isStudio(field)) {
+    document.title = CWG.presetFor(field).label + ' | سینمیت';
+    document.querySelector('#edit').href = 'builder.html?field=' + field;
+    document.querySelector('iframe').srcdoc = CWG.generate({field});
+  } else {
+    location.replace('studios.html');
+  }
+</script>
+</body>
+</html>

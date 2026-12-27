@@ -19,7 +19,7 @@
   /* ---------- field metadata (emoji + label) ---------- */
   var EMOJI = {
     tea: '🍵', coffee: '☕', perfume: '🌸', jewelry: '💎', realestate: '🏛️',
-    restaurant: '🍽️', fitness: '🏋️', clinic: '🩺', tech: '🚀', fashion: '👗', _default: '✦'
+    restaurant: '🍽️', fitness: '🏋️', clinic: '🩺', tech: '🚀', fashion: '👗', scarf: '🧣', ceramics: '🏺', lighting: '💡', objects: '🌀', tables: '🪵', flacon: '⚗️', _default: '✦'
   };
   var FIELDS = Object.keys(CWG.presets);
 
@@ -166,7 +166,7 @@
   function buildFromPreset(field, brand, lang) {
     var p = CWG.presetFor(field);
     return {
-      field: field, brand: brand || p.label, fieldLabel: p.label, lang: lang || 'fa',
+      field: field, brand: brand || CWG.withDefaults({field:field}).brand, fieldLabel: p.label, lang: lang || 'fa',
       accent: p.accent, motif: Object.assign({}, p.motif),
       heroTitle: p.heroTitle, overlays: p.overlays.map(function (a) { return a.slice(); }),
       eyebrow: p.eyebrow, collectionTitle: p.collectionTitle,
@@ -439,6 +439,7 @@
   function hydratePhotos() {
     if (!cfg || !cfg.items || !cfg.items.length) return;
     var field = cfg.field;
+    if (CWG.isStudio(field)) return;
     if (photoCache[field]) { applyPhotos(photoCache[field]); return; }
     var seq = ++photoSeq;
     fetch('/api/photos', {
@@ -475,6 +476,11 @@
 
   /* ----- push cfg → form fields ----- */
   function syncForm() {
+    var studio = CWG.isStudio(cfg.field);
+    $('#wzMotif').style.display = studio ? 'none' : '';
+    $('#wzMotif').previousElementSibling.hidden = studio;
+    $('#lookHint').textContent = studio ? 'رنگ تأکید و تیتر طرح سه‌بعدی را انتخاب کن.' : 'رنگ تأکید و موتیف هیرو را انتخاب کن.';
+    $('#photoHint').textContent = studio ? 'هر کارت یک ترکیب آماده از مدل و رنگ را نشان می‌دهد. می‌توانی تصویر دلخواهت را هم جایگزین کنی.' : 'تصاویر در صورت دسترسی به منبع عکس، خودکار بارگذاری می‌شوند.';
     $('#wzBrand').value = cfg.brand || '';
     $('#wzFieldLabel').value = cfg.fieldLabel || '';
     $('#wzHeroTitle').value = cfg.heroTitle || '';
@@ -545,7 +551,7 @@
       cfg = draft && draft.field ? draft : defaultCfg();
     }
     // a restored draft whose brand differs from its field's preset label was user-set
-    brandTouched = !!(cfg.brand && cfg.brand !== 'برند تو' && cfg.brand !== CWG.presetFor(cfg.field).label);
+    brandTouched = !!(cfg.brand && cfg.brand !== 'برند تو' && cfg.brand !== CWG.withDefaults({field:cfg.field}).brand);
     syncForm(); preview(); hydratePhotos(); showStep(0);
     wizard.classList.add('show'); document.body.style.overflow = 'hidden';
   }

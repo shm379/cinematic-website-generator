@@ -50,7 +50,7 @@
   .nav-links a{font-size:14px;color:var(--muted);transition:color .2s}
   .nav-links a:hover{color:var(--text)}
   .nav-cta{display:flex;gap:10px;align-items:center}
-  @media (max-width:860px){.nav-links{display:none}}
+  @media (max-width:1110px){.nav-links{display:none}}
 
   /* hero */
   .hero{position:relative;padding:90px 0 70px;overflow:hidden}
@@ -287,7 +287,8 @@
       <a href="#showcase">نمونه‌ها</a>
       <a href="#pricing">قیمت‌ها و میزبانی</a>
       <a href="/gallery">گالری تصاویر</a>
-      <a href="/builder">ویرایشگر پیشرفته</a>
+      <a href="studios.html">طرح‌های سه‌بعدی</a>
+      <a href="builder.html">ویرایشگر پیشرفته</a>
     </div>
     <div class="nav-cta">
       <button class="btn btn-ghost btn-sm" id="navSignin">ورود</button>
@@ -304,6 +305,7 @@
     <p class="hero-sub">فقط حوزه‌ی کاری‌ات را بگو. ما یک وب‌سایت تک‌صفحه‌ای اسکرول‌محور، با هیروی سینمایی و انیمیشن‌های نرم، صفر تا صد برایت می‌سازیم — دانلودش کن یا روی هاست ما منتشرش کن.</p>
     <div class="hero-cta">
       <button class="btn btn-grad btn-lg" id="heroStart">رایگان شروع کن →</button>
+      <a class="btn btn-ghost btn-lg" href="studios.html">طرح‌های تعاملی</a>
       <a class="btn btn-ghost btn-lg" href="/demo" target="_blank" rel="noopener">▷ تماشای نمونه‌ی زنده</a>
     </div>
     <p class="hero-note">بدون کارت بانکی · خروجی یک فایل HTML خودکفا · فارسی و انگلیسی</p>
@@ -445,7 +447,7 @@
         <a class="logo" href="#top" style="margin-bottom:12px"><span class="mark"></span> Cinemate</a>
         <p style="font-size:13px;color:var(--muted);font-weight:300">سازنده‌ی وب‌سایت‌های سینماییِ اسکرول‌محور با هوش مصنوعی.</p>
       </div>
-      <div class="col"><h5>محصول</h5><a href="#features">ویژگی‌ها</a><a href="#pricing">قیمت‌ها</a><a href="/gallery">گالری تصاویر</a><a href="/builder">ویرایشگر پیشرفته</a><a href="/demo" target="_blank">نمونه‌ی زنده</a></div>
+      <div class="col"><h5>محصول</h5><a href="#features">ویژگی‌ها</a><a href="#pricing">قیمت‌ها</a><a href="/gallery">گالری تصاویر</a><a href="builder.html">ویرایشگر پیشرفته</a><a href="/demo" target="_blank">نمونه‌ی زنده</a></div>
       <div class="col"><h5>توسعه‌دهنده</h5><a href="/api/site?field=coffee&brand=Cafe" target="_blank">API تولید</a><a href="#how">چطور کار می‌کند</a></div>
       <div class="col"><h5>میزبانی</h5><a href="#pricing">پلن‌ها</a><a href="#" id="ftHost">انتشار روی هاست ما</a></div>
     </div>
@@ -514,7 +516,7 @@
         <div class="wz-step" data-step="2">
           <span class="wz-eyebrow">قدم ۳ از ۶</span>
           <h2 class="wz-h">ظاهر و حال‌وهوا</h2>
-          <p class="wz-p">رنگِ تأکید و موتیفِ هیرو را انتخاب کن — زنده تغییر می‌کند.</p>
+          <p class="wz-p" id="lookHint">رنگِ تأکید و موتیفِ هیرو را انتخاب کن — زنده تغییر می‌کند.</p>
           <label class="wz-label">رنگ تأکید</label>
           <div class="swrow" id="wzSwatches"><input type="color" class="wz-color" id="wzAccent" value="#f59e0b" /></div>
           <label class="wz-label">موتیفِ هیرو</label>
@@ -542,7 +544,7 @@
             <button class="motif" data-imgstyle="product">محصولی</button>
             <button class="motif" data-imgstyle="artistic">هنری</button>
           </div>
-          <div style="font-size:11.5px;color:var(--faint);margin-top:8px">عکسِ کارت‌ها خودکار از منبعِ تصاویر بارگذاری می‌شود؛ با دکمه‌ی هر کارت می‌توانی عکسش را عوض کنی. (روی نمونه‌ی استاتیکِ بدونِ سرور، عکس بارگذاری نمی‌شود و طرحِ پیش‌فرض می‌ماند.)</div>
+          <div id="photoHint" style="font-size:11.5px;color:var(--faint);margin-top:8px">عکسِ کارت‌ها خودکار از منبعِ تصاویر بارگذاری می‌شود؛ با دکمه‌ی هر کارت می‌توانی عکسش را عوض کنی. (روی نمونه‌ی استاتیکِ بدونِ سرور، عکس بارگذاری نمی‌شود و طرحِ پیش‌فرض می‌ماند.)</div>
 
           <div id="wzCards"></div>
         </div>
@@ -606,6 +608,7 @@
 
 <div class="toast" id="toast"></div>
 
+<script src="/studios.js"></script>
 <script src="/generator.js"></script>
 <script src="/app.js"></script>
 </body>

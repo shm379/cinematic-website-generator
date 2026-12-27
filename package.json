@@ -42,6 +42,7 @@
     "lib/",
     "bin/",
     "public/generator.js",
+    "public/studios.js",
     "README.md",
     "LICENSE"
   ],
@@ -51,7 +52,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check public/generator.js && node --check public/app.js && node --check lib/index.js && node --check bin/cinemate.js",
+    "check": "node --check server.js && node --check public/generator.js && node --check public/studios.js && node --check public/app.js && node --check lib/index.js && node --check bin/cinemate.js",
     "prepublishOnly": "npm run check && npm test"
   },
   "devDependencies": {

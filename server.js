@@ -94,7 +94,10 @@ function buildConfigSystemPrompt() {
     'heroTitle (1-2 words for the big hero word, in the chosen language), ' +
     'eyebrow, collectionTitle, overlays (array of 2-4 entries, each an array of 1-2 short poetic lines), ' +
     'items (array of EXACTLY 3 objects: {name, blend, desc, price, meta, badge?}), ' +
-    'newsletterTitle, newsletterSub, footerNote. Write ALL copy in the chosen language. Keep it elegant and on-brand.'
+    'newsletterTitle, newsletterSub, footerNote. Write ALL copy in the chosen language. Keep it elegant and on-brand. ' +
+    'For interactive 3D studios use scarf (headscarf try-on), ceramics (vase), lighting (pendant), ' +
+    'objects (sculpture), tables (side table) or flacon (perfume bottle). For these fields omit theme ' +
+    'and supply one short instruction in overlays about rotating and selecting finishes.'
   );
 }
 
@@ -172,6 +175,7 @@ function withTimeout(p, ms, label) {
 //
 // Returns the source label it used, or null when it changed nothing.
 async function autofillPhotos(full, prompt) {
+  if (CWG.isStudio(full.field)) return null;
   const hasNabuImg = hasNabuImageSource();
   if (!hasNabuImg && !hasStockSource()) return null;
   const items = Array.isArray(full.items) ? full.items : [];
@@ -304,6 +308,12 @@ async function stockSearch(params) {
 // English query terms per field — Pexels indexes English best, and the card
 // copy is often Persian, so we drive the search from the field of work.
 const PEXELS_FIELD_QUERY = {
+  scarf: 'silk hijab scarf',
+  ceramics: 'ceramic pottery vase',
+  lighting: 'pendant lights',
+  objects: 'abstract sculpture',
+  tables: 'wooden side table',
+  flacon: 'perfume bottle',
   tea: 'herbal tea cup',
   coffee: 'coffee cup cafe',
   perfume: 'perfume bottle',
