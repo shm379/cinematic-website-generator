@@ -56,3 +56,34 @@ test('container probe ignores proxies and rejects error pages and unrelated serv
   body = JSON.stringify({ok:true, service:'another'});
   assert.equal(await check(), 1);
 });
+
+test('short store and library links retain query parameters and resolve assets from the root', async t => {
+  const portFinder = http.createServer();
+  portFinder.listen(0, '127.0.0.1');
+  await once(portFinder, 'listening');
+  const port = portFinder.address().port;
+  await new Promise(resolve => portFinder.close(resolve));
+  const child = spawn(process.execPath, ['server.js'], {
+    cwd, env: {...process.env, PORT:String(port), HOST:'127.0.0.1'}
+  });
+  t.after(() => child.kill());
+  await new Promise((resolve, reject) => {
+    child.on('error', reject);
+    child.on('exit', () => reject(new Error('Server stopped during startup')));
+    child.stdout.on('data', chunk => {
+      if (chunk.toString().includes('Cinemate running')) resolve();
+    });
+  });
+  const base = 'http://127.0.0.1:' + port;
+  for (const name of ['shops', 'library']) {
+    for (const end of ['', '/']) {
+      const res = await fetch(base + '/' + name + end + '?shop=silk&x=a%20b');
+      assert.equal(res.url, base + '/' + name + '.html?shop=silk&x=a%20b');
+      const source = (await res.text()).match(/<script src="([^"]+)"/);
+      assert.ok(source);
+      const js = await fetch(new URL(source[1], res.url));
+      assert.equal(js.status, 200);
+      assert.match(js.headers.get('content-type'), /javascript/);
+    }
+  }
+});
