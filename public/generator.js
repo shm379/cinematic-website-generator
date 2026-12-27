@@ -16,9 +16,9 @@
  * UMD: usable both in the browser (window.CWG) and via require() in Node.
  */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.CWG = factory();
-})(typeof self !== 'undefined' ? self : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./studios.js'));
+  else root.CWG = factory(root.CineStudios);
+})(typeof self !== 'undefined' ? self : this, function (studios) {
   'use strict';
 
   /* ============================================================
@@ -243,6 +243,14 @@
       footerNote: 'ساخته‌شده با دقت.'
     }
   };
+
+  var studiosByField = studios ? studios.catalog : {};
+  function isStudio(field) {
+    return typeof field === 'string' && Object.prototype.hasOwnProperty.call(studiosByField, field);
+  }
+  Object.keys(studiosByField).forEach(function (key) {
+    PRESETS[key] = studios.preset(key);
+  });
 
   function presetFor(field) {
     return Object.prototype.hasOwnProperty.call(PRESETS, field) ? PRESETS[field] : PRESETS._default;
@@ -1173,9 +1181,9 @@ staticHeroCss(rtl),
     // the one place every path funnels through — rather than at each use site.
     var accent = safeColor(cfg.accent, safeColor(chosen && chosen.accent, preset.accent));
     var bg = safeColor(cfg.bg, safeColor(chosen && chosen.bg, preset.bg));
-    var fg = safeColor(cfg.fg, safeColor(chosen && chosen.fg, '#ffffff'));
+    var fg = safeColor(cfg.fg, safeColor(chosen && chosen.fg, isStudio(cfg.field) ? studiosByField[cfg.field].ink : '#ffffff'));
     var surface = safeSurface(cfg.surface, safeSurface(chosen && chosen.surface, 'soft'));
-    var brand = cfg.brand || preset.label;
+    var brand = cfg.brand || (isStudio(cfg.field) ? studiosByField[cfg.field].brand : preset.label);
 
     // Guard against non-array shapes (e.g. an LLM emitting a string/object for
     // these) — fall back to the preset so generate() never throws on .map/.slice.
@@ -1194,6 +1202,15 @@ staticHeroCss(rtl),
 
     return {
       brand: brand,
+      ...(isStudio(cfg.field) ? {
+        finishes: studiosByField[cfg.field].colors.map(function (color, i) {
+          var custom = Array.isArray(cfg.finishes) && cfg.finishes[i];
+          return {
+            color: custom && /^#[0-9a-f]{6}$/i.test(String(custom.color)) ? String(custom.color) : color,
+            name: custom && typeof custom.name === 'string' ? custom.name.trim().slice(0, 60) : ''
+          };
+        })
+      } : {}),
       field: cfg.field || '_default',
       fieldLabel: cfg.fieldLabel || preset.label,
       lang: lang,
@@ -1331,6 +1348,13 @@ staticHeroCss(rtl),
     }
     var jsonLd = '<script type="application/ld+json">' + jsonForScript(ld) + '</scr' + 'ipt>\n';
 
+    if (isStudio(c.field)) {
+      return studios.studio(c, {
+        esc: esc, safeHref: safeHref, jsonForScript: jsonForScript,
+        head: socialMeta + jsonLd + (rtl ? vazirFace : '')
+      });
+    }
+
     /* --- the no-JavaScript path -------------------------------------------
        The loader is only ever dismissed by script, and body.loading pins the
        page at 100vh with overflow hidden. With JavaScript off that combination
@@ -1435,6 +1459,12 @@ jsonLd +
      key is configured.
      ============================================================ */
   var FIELD_KEYWORDS = [
+    ['scarf', ['روسری', 'شال و', 'فروشگاه شال', 'شال زنانه', 'حجاب', 'hijab', 'scarf', 'scarves', 'headscarf']],
+    ['ceramics', ['سفال', 'سرامیک', 'گلدان', 'ceramics', 'pottery', 'vase']],
+    ['lighting', ['چراغ آویز', 'لوستر', 'نور آویز', 'pendant light', 'lampshade']],
+    ['objects', ['مجسمه', 'تندیس', 'sculpture']],
+    ['tables', ['میز کنار', 'میز عسلی', 'میز جلو', 'side table', 'coffee table']],
+    ['flacon', ['شیشه عطر', 'شیشهٔ عطر', 'بطری عطر', 'perfume bottle', 'flacon']],
     ['tea', ['چای', 'دمنوش', 'دم‌نوش', 'دمنوش‌', 'tea', 'herbal', 'tisane', 'چای‌خانه']],
     ['coffee', ['قهوه', 'کافه', 'اسپرسو', 'لاته', 'coffee', 'cafe', 'café', 'espresso', 'barista', 'latte']],
     ['perfume', ['عطر', 'ادکلن', 'رایحه', 'آرایش', 'زیبایی', 'perfume', 'fragrance', 'scent', 'beauty', 'cosmetic', 'cologne']],
@@ -1472,7 +1502,9 @@ jsonLd +
   }
 
   function detectField(t) {
+    if (isStudio('scarf') && /(^|[\s،«])شال(?:$|[\s،»‌.])/.test(t)) return 'scarf';
     for (var i = 0; i < FIELD_KEYWORDS.length; i++) {
+      if (!Object.prototype.hasOwnProperty.call(PRESETS, FIELD_KEYWORDS[i][0])) continue;
       var kws = FIELD_KEYWORDS[i][1];
       for (var j = 0; j < kws.length; j++) {
         if (kwHit(t, kws[j].toLowerCase())) return FIELD_KEYWORDS[i][0];
@@ -1536,6 +1568,7 @@ jsonLd +
     presetFor: presetFor,
     parsePrompt: parsePrompt,
     presets: PRESETS,
+    isStudio: isStudio,
     themes: THEMES,
     themeFor: themeFor,
     util: { shift: shift, rgba: rgba, toHsl: toHsl }
