@@ -117,7 +117,7 @@
 
   // Orthographic software renderer. Interpolate depth and diffuse/specular
   // light across each triangle. Repaint on user input only.
-  function paint(canvas, meshes, angle, hex, kind, quality, finish=0) {
+  function paint(canvas, meshes, angle, hex, kind, quality, finish=0, print=null) {
     const w=quality, h=w;
     if (canvas.width!==w) canvas.width=canvas.height=w;
     const ctx=canvas.getContext('2d');
@@ -129,7 +129,7 @@
     const size=kind==='scarf' ? .95 : kind==='lighting' ? 1.14 : 1.06;
     const offset=kind==='lighting' ? .57 : .51;
     const materials={porcelain:'#f2e3ce',brass:'#dcb579',light:'#fff2c2',ink:'#262322'};
-    function triangle(a,b,c,rgb) {
+    function triangle(a,b,c,rgb,printed) {
       const minX=Math.max(0,Math.ceil(Math.min(a.x,b.x,c.x)));
       const maxX=Math.min(w-1,Math.floor(Math.max(a.x,b.x,c.x)));
       const minY=Math.max(0,Math.ceil(Math.min(a.y,b.y,c.y)));
@@ -148,7 +148,20 @@
           depth[i]=z;
           const light=t*a.l+u*b.l+v*c.l;
           const shine=t*a.s+u*b.s+v*c.s;
-          for(let k=0;k<3;k++) pixels[4*i+k]=rgb[k]*light+shine;
+          if (printed) {
+            // Orthographic projection makes barycentric interpolation exact.
+            const tile=print.tile;
+            const tx=Math.floor(t*a.u+u*b.u+v*c.u)%tile.width;
+            const ty=Math.floor(t*a.v+u*b.v+v*c.v)%tile.height;
+            const index=(ty*tile.width+tx)*4;
+            const alpha=tile.data[index+3]/255;
+            for(let k=0;k<3;k++) {
+              const tone=rgb[k]*(1-alpha)+tile.data[index+k]*alpha;
+              pixels[4*i+k]=tone*light+shine;
+            }
+          } else {
+            for(let k=0;k<3;k++) pixels[4*i+k]=rgb[k]*light+shine;
+          }
           pixels[4*i+3]=255;
         }
       }
@@ -158,6 +171,7 @@
       const rgb=color.slice(1).match(/../g).map(x=>parseInt(x,16));
       const metal=material==='metal'||material==='brass';
       const fabric=material==='hood'||material==='wrap';
+      const printed=!!print && fabric;
       const stride=cols+1;
       const p=points.map(([x,y,z])=>{
         const d=z*co-x*si;
@@ -184,6 +198,10 @@
         if(material==='porcelain') l*=.85+.14*nz;
         if(fabric) {
           const row=Math.floor(i/stride);
+          if(printed) {
+            p[i].u=print.tile.width*print.repeats*j/cols;
+            p[i].v=print.tile.height*print.repeats*row/rows*(material==='wrap' ? .21 : .53);
+          }
           if(material==='wrap' && (row===rows-2||row===rows-5)) s+=44;
           if(material==='hood' && (j===2||j===cols-2)) s+=20;
           // Satin, linen, silk, crepe, chiffon, cotton, velvet and modal.
@@ -194,8 +212,8 @@
         }
         p[i].l=l; p[i].s=s;
         if(i>=stride&&j) {
-          triangle(p[i-stride-1],p[i-1],p[i],rgb);
-          triangle(p[i-stride-1],p[i-stride],p[i],rgb);
+          triangle(p[i-stride-1],p[i-1],p[i],rgb,printed);
+          triangle(p[i-stride-1],p[i-stride],p[i],rgb,printed);
         }
       }
     }
@@ -263,18 +281,115 @@
     }
   };
 
-  function controls(kind, data, modelFor, paint) {
+  // Make a transparent, seamless repeat. Tone and shading are applied when
+  // sampling this tile on the hood and the drape, never on the mannequin.
+  function fabricControls(onChange) {
+    const get = id => document.getElementById(id);
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 256;
+    const ctx = tile.getContext('2d', {willReadFrequently:true});
+    const choices = [...document.querySelectorAll('[data-print]')];
+    const input = get('fabric-file'), scale = get('print-scale');
+    let revision = 0, active = 0, uploaded;
+
+    function drawMotif(n) {
+      ctx.clearRect(0,0,256,256);
+      ctx.fillStyle = '#ffedc9';
+      ctx.strokeStyle = '#e7c587';
+      ctx.lineWidth = 3;
+      if (n === 1) {
+        for (const [x,y] of [[64,64],[192,192]]) {
+          ctx.beginPath();
+          ctx.arc(x,y,13,0,Math.PI*2);
+          ctx.fill();
+        }
+      } else if (n === 2) {
+        for (let i=0; i<256; i+=128) {
+          ctx.fillStyle = '#f3dbaa88';
+          ctx.fillRect(i,0,19,256);
+          ctx.fillRect(0,i,256,19);
+          ctx.fillStyle = '#20121c99';
+          ctx.fillRect(i+25,0,5,256);
+          ctx.fillRect(0,i+25,256,5);
+        }
+      } else if (n === 3) {
+        for (const [x,y] of [[128,128],[0,0],[0,256],[256,0],[256,256]]) {
+          ctx.save();
+          ctx.translate(x,y);
+          for (let k=0;k<8;k++) {
+            ctx.rotate(Math.PI/4);
+            ctx.beginPath();
+            ctx.moveTo(0,10);
+            ctx.bezierCurveTo(33,46,0,52,0,72);
+            ctx.bezierCurveTo(0,52,-33,46,0,10);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(0,35,4,11,0,0,Math.PI*2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      } else if (n === 4) {
+        ctx.putImageData(uploaded,0,0);
+      }
+      return ctx.getImageData(0,0,256,256);
+    }
+
+    function apply(n) {
+      revision++;
+      active=n;
+      choices.forEach((b,i)=>b.setAttribute('aria-pressed',i===n));
+      get('print-options').hidden = !n;
+      get('print-error').hidden = true;
+      onChange(n ? {tile:drawMotif(n), repeats:14-Number(scale.value)} : null);
+    }
+    choices.forEach((b,i)=>b.onclick=()=>i===4 ? input.click() : apply(i));
+    scale.oninput=()=>apply(active);
+    input.onchange=async()=>{
+      const file=input.files[0];
+      input.value='';
+      if(!file) return;
+      const request=++revision;
+      let image;
+      try {
+        if(!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>8*1024*1024) {
+          throw new Error('Invalid file');
+        }
+        image=await createImageBitmap(file,{resizeWidth:256,resizeHeight:256,resizeQuality:'high'});
+        if(revision!==request) return;
+        ctx.clearRect(0,0,256,256);
+        ctx.drawImage(image,0,0,256,256);
+        uploaded=ctx.getImageData(0,0,256,256);
+        apply(4);
+      } catch {
+        if(revision===request) get('print-error').hidden=false;
+      } finally {
+        if(image) image.close();
+      }
+    };
+    return () => {
+      scale.value=6;
+      uploaded=null;
+      apply(0);
+    };
+  }
+
+  function controls(kind, data, modelFor, paint, fabricControls) {
     const $ = s => document.querySelector(s);
     const canvas = $('#model');
     const styles = [...document.querySelectorAll('[data-style]')];
     const colors = [...document.querySelectorAll('[data-color]')];
     const picks = [...document.querySelectorAll('[data-pick]')];
-    let style = 0, color = 0, angle = -.38, meshes, frame, drag;
+    let style = 0, color = 0, angle = -.38, meshes, frame, drag, print=null;
+    const resetPrint=fabricControls && fabricControls(value=>{
+      print=value;
+      render();
+    });
     function render(fast) {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         paint(canvas, meshes, angle, data.colors[color], kind,
-          fast ? 310 : Math.min(1050, Math.max(500, canvas.clientWidth*2)), color);
+          fast ? 310 : Math.min(1050, Math.max(500, canvas.clientWidth*2)), color, print);
       });
     }
     function select(index, shade) {
@@ -293,6 +408,7 @@
       const n=data.picks ? data.picks[i] : i;
       b.onclick=()=>{
         angle=-.38;
+        if(resetPrint) resetPrint();
         select(i,n);
         $('#studio').scrollIntoView();
         canvas.focus({preventScroll:true});
@@ -303,7 +419,7 @@
     function rotate(step) { angle+=step; render(); }
     $('#prev').onclick=()=>rotate(-Math.PI/6);
     $('#next').onclick=()=>rotate(Math.PI/6);
-    $('#reset').onclick=()=>{ angle=-.38; select(0,0); };
+    $('#reset').onclick=()=>{ angle=-.38; if(resetPrint) resetPrint(); select(0,0); };
     canvas.onkeydown=e=>{
       if(e.key==='ArrowLeft'||e.key==='ArrowRight') {
         e.preventDefault();
@@ -324,7 +440,7 @@
     $('#download').onclick=()=>{
       const output=document.createElement('canvas');
       output.width=output.height=1200;
-      paint(output,meshes,angle,data.colors[color],kind,1200,color);
+      paint(output,meshes,angle,data.colors[color],kind,1200,color,print);
       const ctx=output.getContext('2d');
       ctx.globalCompositeOperation='destination-over';
       ctx.fillStyle=data.stage;
@@ -380,6 +496,20 @@ h1{font-size:clamp(38px,4.1vw,70px);font-weight:700;line-height:1.4;margin:10px 
 .swatch:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(32deg,transparent 0 1px,#fff1 1px 2px)}
 .swatch[aria-pressed=true]{outline:1.6px solid currentColor;outline-offset:4px}
 .swatch:hover{transform:scale(1.06)}
+.prints,.print-choices,#print-options:not([hidden]){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.prints{justify-content:space-between;margin-top:23px;font-size:15px;font-weight:600}
+.print-choices{gap:8px}
+.print-choices button{border-radius:9px;padding:5px;border:1px solid var(--line);display:flex;gap:6px;align-items:center;height:40px;font-size:13px}
+.print-choices button[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.print-choices i{display:block;border-radius:5px;width:28px;height:28px;background:var(--ink)}
+[data-print="1"] i{background:radial-gradient(#fff 1px,var(--ink) 1.6px) center/7px 7px}
+[data-print="2"] i{background:repeating-linear-gradient(0deg,#fffa 0 1px,transparent 1px 7px),repeating-linear-gradient(90deg,#fffa 0 1px,var(--ink) 1px 7px)}
+[data-print="3"] i:before{content:"✿";font:21px/28px serif;color:var(--bg)}
+.print-choices [data-print="4"]{padding:6px 10px;font-weight:500}
+#print-options{margin-top:12px;font-size:13px}
+#print-scale{flex:1;accent-color:var(--accent);cursor:pointer}
+#print-error{color:var(--accent)}
+@media(max-width:450px){.prints{gap:8px}.print-choices{width:100%;justify-content:space-between;gap:2px}.print-choices button{padding:4px}}
 .styles{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
 .style{border:1px solid var(--line);border-radius:10px;padding:10px 3px;font-size:14px}
 .style:hover,.style[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,transparent)}
@@ -447,6 +577,21 @@ footer{border-top:1px solid var(--line);padding:32px 0;flex-wrap:wrap;font-size:
     function icon(path) {
       return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
     }
+    const prints=kind==='scarf' ? `
+      <div class="prints">
+        <span>${local('طرح پارچه','Pattern')}</span>
+        <div class="print-choices">
+        ${local(['ساده','خال‌دار','چهارخانه','ترنج','عکس پارچه'],['Plain','Dots','Check','Rosette','Fabric photo']).map((name,i)=>
+          `<button data-print="${i}" aria-pressed="${i===0}" title="${name}" aria-label="${name}">${i===4 ? icon('M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6')+name : '<i aria-hidden="true"></i>'}</button>`
+        ).join('')}
+        </div>
+      </div>
+      <input hidden type="file" id="fabric-file" accept="image/png,image/jpeg,image/webp">
+      <div id="print-options" hidden>
+        <label for="print-scale">${local('اندازهٔ نقش','Pattern size')}</label>
+        <input type="range" min="1" max="12" value="6" id="print-scale">
+      </div>
+      <small id="print-error" role="alert" hidden>${local('عکس باز نشد. یک فایل PNG، JPG یا WebP تا ۸ مگابایت انتخاب کنید.','Unable to open. Choose a PNG, JPG or WebP up to 8 MB.')}</small>` : '';
     const mark=icon('M12 22 Q3 18 12 2 Q21 18 12 22Z M12 22 Q0 22 2 7 Q13 9 12 22Z M12 22 Q24 22 22 7 Q11 9 12 22Z');
     const cards=c.items.slice(0,3).map((item,i)=>{
       const image=item.image?`<img loading="lazy" alt="" src="${esc(safeHref(item.image))}">`:'<canvas aria-hidden="true"></canvas>';
@@ -485,7 +630,7 @@ ${head}
 <p class="intro">${esc(intro===d.sub?local(d.sub,d.hint):intro)}</p>
 <noscript>${local('برای نمایش مدل سه‌بعدی، جاوااسکریپت را فعال کنید.','Enable JavaScript to view the model.')}</noscript>
 <div class="options"><div class="row"><span>${kind==='scarf'?local('انتخاب پارچه','Fabric'):local('رنگ بدنه','Finish')}</span>
-<span id="finish" aria-live="polite"></span></div><div class="swatches">${colors}</div></div>
+<span id="finish" aria-live="polite"></span></div><div class="swatches">${colors}</div>${prints}</div>
 <div class="options"><div class="row">${local(d.group,d.groupEn)}</div><div class="styles">${styles}</div></div>
 <div class="actions"><button class="cta" id="download">${icon('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}${local('ذخیره تصویر','Save image')}</button>
 <button class="reset" id="reset" aria-label="${back}" title="${back}">${icon('M3 11a9 9 0 1 1 2 7M3 4v7h7')}</button></div>
@@ -494,7 +639,7 @@ ${cards?`<section id="collection"><span class="kicker">${esc(c.eyebrow===d.label
 <h2>${esc(c.collectionTitle===d.collectionTitle?local(d.collectionTitle,'Explore the collection'):c.collectionTitle)}</h2><div class="grid">${cards}</div></section>`:''}
 </main>
 <footer><span>© ${esc(c.year)} · ${esc(c.brand)} · ${esc(c.footerNote)}</span>${links}<a href="#top">${local('بازگشت به بالا','Back to top')} ↑</a></footer>
-<script>(${controls.toString()})(${jsonForScript(kind)},${config},${modelFor.toString()},${paint.toString()});</script>
+<script>(${controls.toString()})(${jsonForScript(kind)},${config},${modelFor.toString()},${paint.toString()},${kind==='scarf'?fabricControls.toString():'null'});</script>
 </body></html>`;
   }
 

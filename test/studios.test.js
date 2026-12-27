@@ -55,3 +55,35 @@ test('all studio meshes are finite and render visible pixels from either side',(
     assert.equal(renders.size,d.styles.length*2,field);
   }
 });
+
+test('only the scarf studio offers file input and pattern controls', () => {
+  for (const field of Object.keys(catalog)) {
+    const html = generator.generate({field});
+    const buttons = html.match(/<button data-print=/g) || [];
+    assert.equal(buttons.length, field === 'scarf' ? 5 : 0);
+    assert.equal(html.includes('type="file"'), field === 'scarf');
+    assert.equal(html.includes('createImageBitmap'), field === 'scarf');
+  }
+});
+
+test('print sampling follows fabric geometry and leaves the porcelain face untouched', () => {
+  const mesh = modelFor('scarf', 0);
+  const canvas = {getContext: () => ({
+    createImageData: (w,h) => ({data: new Uint8ClampedArray(w*h*4)}),
+    putImageData: image => { canvas.bitmap = image.data; }
+  })};
+  function render(print) {
+    paint(canvas, mesh, 0, '#813947', 'scarf', 160, 0, print);
+    return canvas.bitmap;
+  }
+  const plain = render(null);
+  const transparent = {tile:{width:1, height:1, data:[0,255,0,0]}, repeats:8};
+  assert.deepEqual(render(transparent), plain);
+  const tile = {width:2, height:1, data:[0,255,0,255, 0,0,255,255]};
+  const printed = render({tile,repeats:8});
+  assert.notDeepEqual(printed, plain);
+  assert.notDeepEqual(printed, render({tile,repeats:3}));
+  const face = 4*(54*160+80);
+  assert.equal(plain[face+3], 255);
+  assert.deepEqual(printed.slice(face,face+4), plain.slice(face,face+4));
+});
