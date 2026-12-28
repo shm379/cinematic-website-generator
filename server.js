@@ -670,7 +670,7 @@ app.get('/healthz', (req, res) => res.json({ ok: true, service: 'cinemate' }));
 // --- Static files (landing, app.js, generator.js, builder, demo, assets) --
 // Resolve before express.static redirects /shops to the asset directory.
 // Canonical file URLs keep relative scripts, fonts and exports at the root.
-for (const name of ['shops', 'library']) {
+for (const name of ['shops', 'library', 'stories']) {
   app.get('/' + name, (req, res) => {
     const query = req.originalUrl.indexOf('?');
     res.redirect(302, '/' + name + '.html' + (query < 0 ? '' : req.originalUrl.slice(query)));

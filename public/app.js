@@ -54,55 +54,37 @@
   });
   loadMock(mockFields[0]);
 
-  /* ---------- showcase (lazy live thumbnails) ---------- */
-  var showItems = [
-    { field: 'perfume', brand: 'رایحه' }, { field: 'jewelry', brand: 'Aurum' },
-    { field: 'restaurant', brand: 'آتش' }, { field: 'fitness', brand: 'Iron' },
-    { field: 'tech', brand: 'Nova' }, { field: 'coffee', brand: 'قهوه‌خانه' }
-  ];
-  var LW = 1200, LH = 750; // logical thumbnail render size (16:10)
-  var showGrid = $('#showGrid');
-  showItems.forEach(function (it) {
-    var p = CWG.presetFor(it.field);
-    var card = document.createElement('div');
-    card.className = 'show';
-    card.innerHTML =
-      '<div class="thumb" style="background:linear-gradient(135deg,' + p.bg + ',#000)">' +
-        '<iframe scrolling="no" tabindex="-1"></iframe><div class="veil"></div>' +
-      '</div>' +
-      '<div class="cap"><div><b>' + (EMOJI[it.field] || '') + ' ' + it.brand + '</b> ' +
-        '<span>' + p.label + '</span></div><span class="go">باز کردن ↗</span></div>';
-    card.addEventListener('click', function () {
-      var blob = new Blob([CWG.generate(it)], { type: 'text/html;charset=utf-8' });
-      window.open(URL.createObjectURL(blob), '_blank');
-    });
-    showGrid.appendChild(card);
-    card._cfg = it;
-  });
-  function fitThumb(frame) {
-    var thumb = frame.parentElement;
-    var s = thumb.clientWidth / LW;
-    frame.style.width = LW + 'px'; frame.style.height = LH + 'px';
-    frame.style.transformOrigin = 'top left'; frame.style.left = '0'; frame.style.right = 'auto';
-    frame.style.transform = 'scale(' + s + ')';
+  /* The gallery uses permalinks so a chapter can be shared and revisited. */
+  const showcases = Object.entries(window.JourneyRoutes).map(([id,d],index)=>({
+    href:'stories.html?story='+id, group:index<5?'services':'products',
+    label:d.category, headline:d.title.join(' '), name:d.name,
+    image:'journeys/'+d.images[0]+'.webp', color:d.color, word:d.word
+  }));
+  const stores=[
+    ['silk','روسری','از نقش تا پروی روسری','SOIE'],
+    ['atelier','پوشاک','از الگو تا اتاق پرو','ATELIER'],
+    ['gelato','بستنی','بستنی خودت را بساز','FREDDO']
+  ].map(([id,label,headline,word])=>({
+    href:'shops.html?shop='+id,group:'shops',label,headline,word,
+    image:'shops/'+id+'.webp',color:'#ffdaa3'
+  }));
+  showcases.splice(2,0,stores[0]);showcases.splice(5,0,stores[1]);showcases.splice(8,0,stores[2]);
+  const gallery=$('#showGrid');
+  for(const it of showcases){
+    const link=document.createElement('a');
+    link.className='show';link.dataset.group=it.group;link.href=it.href;
+    link.style.setProperty('--story-color',it.color);
+    link.innerHTML='<img loading="lazy" alt="" src="'+it.image+'">'+
+      '<span class="show-word" dir="ltr">'+it.word+'</span>'+
+      '<div class="cap"><small>'+it.label+'</small><b>'+it.headline+'</b></div>'+
+      '<span class="visit" aria-hidden="true"><svg width="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M18 18 6 6M6 18V6h12"/></svg></span>';
+    gallery.append(link);
   }
-  // lazy-load showcase iframes when near viewport (staggered)
-  var ioDelay = 0;
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (!e.isIntersecting) return;
-      var card = e.target, frame = $('iframe', card);
-      io.unobserve(card);
-      ioDelay += 350;
-      setTimeout(function () {
-        frame.srcdoc = CWG.generate(card._cfg);
-        frame.addEventListener('load', function () { fitThumb(frame); });
-        fitThumb(frame);
-      }, ioDelay);
-    });
-  }, { rootMargin: '120px' });
-  $$('.show', showGrid).forEach(function (c) { io.observe(c); });
-  window.addEventListener('resize', function () { $$('.show iframe', showGrid).forEach(fitThumb); });
+  const filterButtons=$$('#showFilters button');
+  filterButtons.forEach(btn=>btn.onclick=()=>{
+    filterButtons.forEach(b=>b.setAttribute('aria-pressed',b===btn));
+    for(const link of gallery.children) link.hidden=btn.dataset.group!=='all'&&link.dataset.group!==btn.dataset.group;
+  });
 
   /* ============================================================
      AUTH (simulated)

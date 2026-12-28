@@ -227,3 +227,15 @@ pre{white-space:pre-wrap;font:inherit;padding:18px;background:var(--panel)}
 #fitting.inCup>.fabric{mask-image:linear-gradient(black 44%,transparent 53%)}
 #fitting.inCup.double>.fabric{mask-image:radial-gradient(ellipse closest-side at 50% 35%,black 75%,transparent 95%),linear-gradient(black 44%,transparent 53%);mask-composite:intersect}
 #fitting.double .extra{top:6%}
+
+#shopMap{padding:8px 0;font-size:13px}
+#index{font:inherit;color:var(--gold);display:inline-block;min-width:40px}
+#chapters{position:relative;gap:0;direction:ltr}
+#chapters:after{pointer-events:none;content:'';position:absolute;top:calc(50% - 4px);left:var(--travel);border-radius:50%;background:var(--gold);width:8px;height:8px;box-shadow:0 0 10px var(--gold)}
+#chapters button{width:42px;border:none}
+#chapters button:before{height:1px}
+.waypoint{display:grid;text-align:start;gap:6px;border-bottom:1px solid #ffffff38;width:100%;padding:16px 0;line-height:1.75}
+.waypoint span{opacity:.82;font-size:14px}
+.waypoint[aria-current=step] b{color:var(--gold)}
+.mapLinks{margin:24px 0;flex-wrap:wrap}
+@media(max-width:640px){#chapters button{width:20px}.storyFoot,.storyFoot>.row{gap:6px}}
