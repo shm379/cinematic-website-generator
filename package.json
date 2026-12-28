@@ -55,7 +55,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check healthcheck.js && node --check public/shops/store.js && node --check public/shops/story.js && node --check public/shops/tour.js && node --check public/generator.js && node --check public/studios.js && node --check public/cinema.js && node --check public/concepts.js && node --check public/scene-models.js && node --check public/library.js && node --check public/app.js && node --check lib/index.js && node --check bin/cinemate.js",
+    "check": "node --check server.js && node --check healthcheck.js && node --check public/journeys/routes.js && node --check public/journeys/world.js && node --check public/journeys/story.js && node --check public/shops/store.js && node --check public/shops/story.js && node --check public/shops/tour.js && node --check public/generator.js && node --check public/studios.js && node --check public/cinema.js && node --check public/concepts.js && node --check public/scene-models.js && node --check public/library.js && node --check public/app.js && node --check lib/index.js && node --check bin/cinemate.js",
     "prepublishOnly": "npm run check && npm test"
   },
   "devDependencies": {

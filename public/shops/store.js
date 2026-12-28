@@ -140,9 +140,11 @@
       all('[data-step]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.step===n));
       const [k,a,b,c]=s.story[n],heading=n?'div':'h1';
       $('storyCopy').innerHTML='<span class="eyebrow">'+k+'</span><'+heading+' class="chapter">'+esc(a)+' <em>'+esc(b)+'</em></'+heading+'><p>'+esc(c)+'</p><div class="heroButtons">'+act(s.try,'try')+act('تور مجازی','tour','ghost','spin')+'</div>';
-      text('index','0'+(n+1)+' / 03');
+
       $('scroll').innerHTML=(n===2?'خرید از مجموعه':'ادامهٔ روایت')+' '+icon('down');
     }
+    text('index',fa(Math.round(progress*100))+'٪');
+    $('chapters').style.setProperty('--travel',(progress*100)+'%');
     $('progress').style.transform='scaleX('+progress+')';
     if(n===1){
       render??=shopStory(shop,$('render'),$('drawing'));
@@ -157,11 +159,11 @@
   }
   function sync(){
     document.querySelector('header').classList.toggle('solid',scrollY>innerHeight*.85);
-    if(!still&&scrollY<=duration()+innerHeight)story(scrollY/duration());
+    if(!still&&scrollY<=duration()+innerHeight&&!modal.open)story(scrollY/duration());
   }
   function go(n){
     if(still){scrollTo({top:0,behavior:'instant'});story([0,.6,.68][n]);}
-    else scrollTo({top:duration()*[0,.32,.663][n],behavior:'smooth'});
+    else scrollTo({top:duration()*[0,.43,.73][n],behavior:'smooth'});
   }
   function playback(){
     if(playRAF){stop();return;}
@@ -364,7 +366,15 @@
     a.download=shop+'-store.html';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6000);
   }
   const enter=shopTour({urls:[0,1,2].map(i=>src('-'+i)),labels:s.stops,names,onProduct:focusItem,still});
+  function routeMap(){
+    open('نقشهٔ مسیر',s.story.map((t,i)=>
+      '<button class="waypoint" data-step="'+i+'" aria-current="'+(chapter===i?'step':'false')+'">'+
+      '<b>'+fa(i+1)+' · '+esc(t[1]+' '+t[2])+'</b><span>'+esc(t[3])+'</span></button>'
+    ).join('')+'<div class="row mapLinks">'+act(s.try,'try')+act('تور مجازی','tour','ghost','spin')+act('مجموعه','catalog','ghost')+'</div>'+
+      (packaged?'':'<a href="./#showcase">همهٔ داستان‌ها ←</a>'));
+  }
   const commands={
+    map:routeMap,
     close:()=>modal.close(),cart:basket,checkout,edit:design,add,
     orders:()=>open('سفارش‌های من',sales.length?sales.map(v=>'<pre>'+esc(v)+'</pre>').join(''):'هنوز رسیدی روی این دستگاه ندارید.'),
     tour:()=>{modal.close();enter();},exitTour:()=>$('tour').close(),
@@ -395,7 +405,7 @@
     const d=btn.dataset;
     if(playRAF&&d.do!=='movie')stop();
     if(d.do&&Object.hasOwn(commands,d.do)){commands[d.do]();return;}
-    if('step'in d)go(+d.step);
+    if('step'in d){ modal.close();go(+d.step); }
     if('item'in d)focusItem(+d.item);
     if('fav'in d){
       const id=+d.fav;

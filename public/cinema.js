@@ -235,7 +235,7 @@
 
   // This function runs inside a downloaded page. It must stay independent
   // of the builder, remote assets, and other templates in the library.
-  function play(config, model, paint) {
+  function play(config, model, paint, playTrail) {
     const {field,variant,mode,finish,preview} = config;
     const $=selector=>document.querySelector(selector);
     const canvas=$('#product'), slider=$('#dial'), stage=$('.stage');
@@ -309,6 +309,7 @@
     }
     views();update();
     if (preview) return;
+    const refreshTrail=playTrail((target,yaw,size,light)=>draw(target,meshes,yaw,size,light));
     playButton.onclick=animate;
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
     slider.oninput=()=>change(slider.value);
@@ -337,6 +338,7 @@
       active=i;
       const button=cards[i];
       meshes=model(field,config.cast[i]);
+      refreshTrail();
       $('#title').textContent=i?button.querySelector('strong').textContent:config.title;
       canvas.setAttribute('aria-label',$('#title').textContent);
       $('#copy').textContent=i?button.querySelector('.desc').textContent:config.copy;
@@ -534,13 +536,13 @@ footer{font-size:14px;padding-block:32px;border-top:1px solid var(--rule);flex-w
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(c.title)}</title><meta name="description" content="${esc(c.description)}">
 ${head}
-<style>:root{--bg:${bg};--fg:${fg};--accent:${accent};--stage:${palette[3]};--headline:${Math.min(22,124/heading.length)}vw}${style}
+<style>:root{--bg:${bg};--fg:${fg};--accent:${accent};--stage:${palette[3]};--headline:${Math.min(22,124/heading.length)}vw}${style}${preview?'':studios.trailCSS}
 ${preview?'*{animation:none!important}body{overflow:hidden}header{min-height:66px}.hero{padding-block:2vh}.poster .stage canvas{width:min(48svh,44vw)}.poster #copy,.poster .cta,.poster .steps{display:none}':''}</style>
 </head>
 <body class="${layout} ${motion}" id="top">
 <header class="wrap"><a class="brand" href="#top"><i class="mark"></i>${esc(c.brand)}</a>
 <span class="index">${heading} &nbsp; / &nbsp; ${numbers}</span>
-<nav>${c.items.length?`<a href="#collection">${esc(c.eyebrow)}</a>`:''}${contact?`<a href="${esc(safeHref(contact.href))}">${esc(contact.label)}</a>`:`<a href="#contact">${local('دربارهٔ ما','About')}</a>`}</nav></header>
+<nav>${preview?'':`<a href="#trail">${local('روایت','Story')}</a>`}${c.items.length?`<a href="#collection">${esc(c.eyebrow)}</a>`:''}${contact?`<a href="${esc(safeHref(contact.href))}">${esc(contact.label)}</a>`:`<a href="#contact">${local('دربارهٔ ما','About')}</a>`}</nav></header>
 <main>
 <div class="wrap story"><section class="hero">
 <div class="copy">
@@ -561,10 +563,11 @@ ${motion==='wipe'?'</div><div class="view back"><canvas id="reverse" width="600"
 </div>
 ${layout==='tiles'?'<div class="details" aria-hidden="true"><canvas class="detail"></canvas><canvas class="detail"></canvas></div>':''}
 </section></div>
+${preview?'':studios.trail(field,en,!!cards)}
 ${cards?`<section class="wrap collection" id="collection"><span class="tag">${esc(c.eyebrow)}</span><h2>${esc(c.collectionTitle)}</h2><div class="items">${cards}</div></section>`:''}
 </main>
 <footer class="wrap" id="contact"><span>© ${esc(c.year)} · ${esc(c.brand)} · ${esc(c.footerNote)}</span>${links||esc(c.description)}<a href="#top">${local('بازگشت به بالا','Back to top')} ↑</a></footer>
-<script>(${play.toString()})(${jsonForScript(config)},${model.toString()},${studios.paint.toString()});</script>
+<script>(${play.toString()})(${jsonForScript(config)},${model.toString()},${studios.paint.toString()},${preview?'null':studios.playTrail.toString()});</script>
 </body></html>`;
   }
   return {fields,layouts,motions,palettes,list,lookup,idFor,defaults,render};

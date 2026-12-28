@@ -690,18 +690,159 @@
     };
   }
 
-  function controls(kind, data, modelFor, paint, fabricControls) {
+  // Three close-ups of the current selection. Only the chosen field and
+  // language are shipped, including when the site is downloaded offline.
+  const beats={
+    scarf:[
+      ['از یک گوشه شروع کن','وقتی پارچه روی سطح صاف است، اولین حاشیه را پیدا کن.','Start at the corner','Lay the silk flat and find the first line of the border.'],
+      ['پارچه را تا بزن','روی خط تا، نقش‌ها به هم نزدیک می‌شوند و رگهٔ روشن ابریشم می‌چرخد.','Follow the fold','The pattern draws together as the silk catches the light.'],
+      ['قاب صورت','حاشیه را کنار گونه بگذار و دنبالهٔ آزاد پارچه را به پشت شانه ببر.','Frame the face','Bring the border to the cheek and let the loose end fall behind the shoulder.']],
+    coffee:[
+      ['صبح در مزرعه','گیلاس رسیده را می‌چینند. پشت پوست سرخ آن، دانه هنوز سبز است.','At the farm','Inside the ripe red cherry, the seed is still green.'],
+      ['اولین ترک','در گرمای برشته‌کاری، رطوبت دانه به بخار بدل می‌شود. صدای ترک را می‌شنوی؟','First crack','Moisture turns to steam inside the roast. Listen for the first crack.'],
+      ['وقت آسیاب','درست پیش از دم‌آوری آسیاب کن تا عطر آن در فنجان بماند.','Grind to order','Grind just before brewing to keep the aroma in your cup.']],
+    tea:[
+      ['پیش از آفتاب','سرچین صبح را روی سبدهای کم‌عمق پهن می‌کنند تا برگ‌ها له نشوند.','Before sunrise','The first leaves rest in shallow baskets to keep them intact.'],
+      ['باز شدن برگ','در آب گرم، برگ تاب‌خورده آرام باز می‌شود و رنگ پس می‌دهد.','Unfurling','Warm water loosens the rolled leaf and draws out its colour.'],
+      ['آخرین قطره','وقتی عطر دلخواهت را پیدا کردی، برگ را جدا کن و چای را بریز.','The last drop','Once the aroma feels right, strain the leaves and pour.']],
+    jewelry:[
+      ['روی کاغذ','اول خطی به ضخامت یک مو، بعد اندازه‌ای که باید دقیق روی تن بنشیند.','On paper','A fine line turns into a precise measurement for the wearer.'],
+      ['زیر ذره‌بین','لبه‌ها را زیر نور می‌چرخانیم. حتی کوچک‌ترین خط، بازتاب را قطع می‌کند.','Under the loupe','Turn the edges under a lamp. A single scratch breaks the reflection.'],
+      ['آخرین پرداخت','جایی را که به پوست می‌رسد نرم می‌کنیم. حالا قطعه آمادهٔ امتحان کردن است.','Final polish','Smooth every point of contact before the first fitting.']],
+    realestate:[
+      ['ورود از کوچه','از در ورودی تا اولین پنجره را دنبال کن. نور از کجا می‌آید؟','Arrive from the street','Trace the walk from the entrance to the first window. Where is the light coming from?'],
+      ['ظهر خانه','مسیر نور روی دیوار را نگاه کن و ببین میز کار کجا سایه می‌گیرد.','At noon','Trace the light across the wall and find a shaded place for a desk.'],
+      ['بازگشت در غروب','بار دوم، وقتی همسایه‌ها برگشته‌اند، برای شنیدن صدای واقعی محله بیا.','Return at dusk','Come back when the neighbours are home to hear the street at its busiest.']],
+    lighting:[
+      ['پیش از روشنایی','ارتفاع سقف و فاصله تا میز را بسنج. شکل سایه از همین‌جا شروع می‌شود.','Before switching on','Measure the ceiling and table height. This is where a shadow begins.'],
+      ['لبهٔ نور','با تغییر زاویه، لبهٔ روشن روی سطح حرکت می‌کند. پهنای آن را دنبال کن.','Edge of light','Follow the bright edge as the light moves across the surface.'],
+      ['بعد از غروب','از جای نشستن به چراغ نگاه کن. آیا نور مستقیم به چشم می‌رسد؟','After dark','Look up from your seat. Can you see the light source directly?']],
+    ceramics:[
+      ['یک مشت خاک','آب را آرام اضافه می‌کنیم تا خاک زیر دست یکدست شود.','A handful of clay','Add water gradually until the clay feels smooth.'],
+      ['روی چرخ','با هر دور، دیواره نازک‌تر می‌شود. خط دست سفالگر روی بدنه می‌ماند.','On the wheel','Each turn thins the wall and leaves a trace of the maker’s hand.'],
+      ['پس از کوره','تا کوره سرد نشود، رنگ واقعی لعاب را نمی‌بینیم. حالا قطعه را در نور بچرخان.','After firing','The true glaze appears when the kiln cools. Turn the piece in daylight.']],
+    tech:[
+      ['یک نیاز روزمره','از کاری که هر روز تکرار می‌کنی شروع کن. چند حرکت لازم است؟','A daily task','Choose something you do every day. Count the steps it takes.'],
+      ['در دست','جای انگشت‌ها را روی لبه‌ها دنبال کن. کدام حرکت باید کوتاه‌تر شود؟','In the hand','Follow your fingers along the edges. Which movement could be shorter?'],
+      ['آزمون دوباره','همان کار را یک بار دیگر انجام بده و تعداد حرکت‌ها را مقایسه کن.','Repeat the test','Try that task again and compare the number of steps.']],
+    perfume:[
+      ['لحظهٔ اول','رایحه را روی نوار کاغذی امتحان کن و اولین تصویر را به خاطر بسپار.','First impression','Try the scent on paper. Remember the first image it brings to mind.'],
+      ['نیم ساعت بعد','نت‌های سبک آرام کنار می‌روند. این بار از فاصله‌ای بیشتر بو کن.','Half an hour later','The light notes have faded. Smell the strip again from further away.'],
+      ['آخر روز','به نوار برگرد. از آن تصویر اول چه چیزی مانده است؟','At dusk','Return to the strip. What remains of that first impression?']],
+    objects:[
+      ['خط اول','طرح با یک خط روی کاغذ شروع شد. آن را در لبهٔ حجم پیدا کن.','The first line','It began with a pencil line. Find it along the edge of the form.'],
+      ['فضای خالی','از کنار به حجم نگاه کن. فاصلهٔ میان لبه‌ها شکل دیگری می‌سازد.','Negative space','From the side, the gap between the edges makes another shape.'],
+      ['جای اثر','یک قدم عقب برو. کدام زاویه را برای اولین نگاه رهگذر انتخاب می‌کنی؟','In the room','Step back. Which angle should a visitor see first?']],
+    restaurant:[
+      ['قبل از باز شدن درها','سبزی‌ها می‌رسند و اولین قابلمه روی اجاق می‌رود.','Before the doors open','The herbs arrive. The first pot goes on the stove.'],
+      ['پشت پیشخوان','آشپز یک قاشق می‌چشد. کمی ترشی می‌تواند طعم تمام بشقاب را عوض کند.','At the pass','The chef takes a taste. A little acidity can shift the whole plate.'],
+      ['سر میز','بشقاب از آشپزخانه بیرون می‌آید. اولین لقمه را از کجا برمی‌داری؟','At the table','The plate arrives. Where will you take the first bite?']],
+    fashion:[
+      ['روی میز برش','پارچه را در امتداد تار می‌خوابانند و خطوط الگو را با گچ می‌کشند.','Cutting table','The pattern is chalked along the grain of the fabric.'],
+      ['کوک موقت','پیش از دوخت نهایی، خط درز را از چند زاویه نگاه می‌کنیم.','First fitting','Inspect the seams from every side before committing to the final stitch.'],
+      ['در حرکت','چند قدم راه برو و بنشین. آزادی حرکت را در لباس امتحان کن.','In motion','Walk a few steps and sit down. Check how freely you can move.']],
+    tables:[
+      ['رگه‌های چوب','چشم را از یک لبه به لبهٔ دیگر ببر. جهت رگه‌ها به صفحه شخصیت می‌دهد.','Follow the grain','Trace the grain from one edge of the tabletop to the other.'],
+      ['زیر صفحه','پیش از انتخاب جای میز، فاصلهٔ پایه‌ها و راه عبور پاها را ببین.','Below the surface','Check the space between the legs before choosing its place.'],
+      ['کنار مبل','روی مبل بنشین. دستت برای برداشتن فنجان تا کجا می‌رسد؟','Next to the sofa','Sit down. How far do you reach to pick up a cup?']],
+    fitness:[
+      ['پیش از شروع','یک هدف کوچک برای این جلسه بنویس و زمان شروع را ثبت کن.','Before the session','Write down one goal for today and note the starting time.'],
+      ['میانهٔ تمرین','لحظه‌ای مکث کن و ریتم حرکتت را با شروع جلسه مقایسه کن.','Midway','Pause and compare your rhythm with the beginning of the session.'],
+      ['ثبت نتیجه','بنویس کدام بخش راحت‌تر بود و دفعهٔ بعد چه چیزی را تغییر می‌دهی.','Log the session','Note what felt easier and one change for next time.']],
+    clinic:[
+      ['پیش از مراجعه','سؤال اصلی خود را در یک جمله بنویس تا ابتدای ملاقات مطرح کنی.','Before the visit','Write down the main question you want to ask first.'],
+      ['در گفت‌وگو','تاریخ اتفاق‌ها را به ترتیب مرور کن و نکات مبهم را بپرس.','During the conversation','Review the timeline and ask about anything unclear.'],
+      ['هنگام خروج','پیش از رفتن، زمان و روش پیگیری را از تیم درمان بپرس.','On your way out','Confirm when and how to follow up with your care team.']],
+    flacon:[
+      ['از دل حرارت','شیشهٔ گرم در قالب می‌نشیند. اولین انحنا مسیر عبور نور را می‌سازد.','From the heat','Hot glass settles into the mould. Its first curve guides the light.'],
+      ['پس از سرد شدن','خط قالب را در امتداد شانهٔ بطری پیدا کن.','Once cool','Find the mould line along the shoulder of the bottle.'],
+      ['درپوش آخر','گردن و درپوش را از روبه‌رو ببین. دو خط باید در یک محور قرار بگیرند.','The final cap','Check the neck and cap from the front. Both should align.']]
+  };
+  const trailCSS=`
+#trail{margin:auto;border-block:1px solid color-mix(in srgb,currentColor 18%,transparent);position:relative}
+#trail .stopFrame{width:min(92%,1240px);margin:auto;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6%;padding-block:5vh}
+#trail canvas{width:100%;max-width:58svh;aspect-ratio:1;justify-self:center;filter:drop-shadow(0 1.1em 1em #0002)}
+#trail h2{font-size:clamp(26px,3.8vw,68px);margin:10px 0;line-height:1.35}
+#trail p{font-size:clamp(15px,1.5vw,21px);max-width:38ch;line-height:1.88}
+#trail a{display:inline-block;margin-top:1.5em;text-decoration:underline;text-underline-offset:6px}
+#trail .markers{position:relative;display:flex;direction:ltr;justify-content:space-between;gap:8px;margin-top:24px}
+#trail .markers:before{position:absolute;top:50%;left:0;height:2px;width:100%;content:'';background:linear-gradient(to right,var(--accent) var(--traveled,0%),transparent 0);border-top:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+#trail button{position:relative;background:var(--bg);width:44px;height:44px;border:1px solid currentColor;border-radius:50%;font:15px Arial}
+#trail button[aria-current]{color:var(--bg);background:var(--accent)}
+#trail[data-pin]{height:295svh}
+#trail[data-pin] .stopFrame{position:sticky;top:0;height:100svh}
+@media(max-width:760px){#trail .stopFrame{grid-template-columns:1fr;gap:10px;align-content:center}#trail canvas{width:min(70vw,40svh)}#trail .markers{margin-top:14px}}
+`;
+  function trail(kind,en,hasCards){
+    const text=beats[kind].map(v=>v.slice(en?2:0,en?4:2));
+    return `<section id="trail" aria-label="${en?'Story':'مسیر روایت'}"><div class="stopFrame">
+      <canvas width="440" height="440" aria-hidden="true"></canvas>
+      <div><small>${en?'Scroll or select a stop':'با اسکرول یا انتخاب ایستگاه جلو بروید'}</small>
+      <h2>${text[0][0]}</h2><p>${text[0][1]}</p>
+      <div class="markers">${text.map(([title,body],i)=>`<button aria-label="${title}" data-caption="${body}">0${i+1}</button>`).join('')}</div>
+      <a href="${hasCards?'#collection':'#top'}">${hasCards?(en?'View collection':'دیدن مجموعه'):(en?'Back to start':'بازگشت به آغاز')}</a></div>
+    </div></section>`;
+  }
+  function playTrail(draw){
+    const section=document.getElementById('trail');
+    if(!section)return;
+    const target=section.querySelector('canvas'),buttons=[...section.querySelectorAll('button')];
+    const reduced=matchMedia('(prefers-reduced-motion:reduce)');
+    let pos=0,at=-1,frame=0,timer;
+    function show(t,fast){
+      pos=t;
+      const n=Math.round(t*2);
+      if(at!==n){
+        section.querySelector('h2').textContent=buttons[n].getAttribute('aria-label');
+        section.querySelector('p').textContent=buttons[n].dataset.caption;
+        buttons.forEach((b,i)=>i===n?b.setAttribute('aria-current','step'):b.removeAttribute('aria-current'));
+        at=n;
+      }
+      section.style.setProperty('--traveled',t*100+'%');
+      target.style.transform='scale('+(1+Math.sin(t*Math.PI)*.14)+')';
+      draw(target,t*4.7-.5,fast?264:Math.min(860,Math.round(target.clientWidth*1.8)),Math.sin(t*6)*1.7);
+    }
+    function refresh(){
+      const rect=section.getBoundingClientRect();
+      if(rect.top>innerHeight+60||rect.bottom<0)return;
+      let t=pos;
+      if(section.hasAttribute('data-pin'))t=Math.max(0,Math.min(1,-rect.top/Math.max(1,rect.height-innerHeight)));
+      if(at>=0&&Math.abs(pos-t)<.003)return;
+      show(t,true);clearTimeout(timer);timer=setTimeout(()=>show(pos,false),160);
+    }
+    function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;refresh();});}
+    function resize(){
+      section.toggleAttribute('data-pin',!reduced.matches&&innerHeight>=630);
+      at=-1;schedule();
+    }
+    buttons.forEach((b,i)=>b.onclick=()=>{
+      if(!section.hasAttribute('data-pin')){show(i/2,false);return;}
+      const rect=section.getBoundingClientRect();
+      window.scrollTo({top:scrollY+rect.top+(rect.height-innerHeight)*i/2,behavior:'smooth'});
+    });
+    window.addEventListener('scroll',schedule,{passive:true});
+    window.addEventListener('resize',resize);
+    reduced.addEventListener('change',resize);
+    resize();
+    return ()=>{at=-1;schedule();};
+  }
+
+  function controls(kind, data, modelFor, paint, fabricControls, playTrail) {
     const $ = s => document.querySelector(s);
     const canvas = $('#model');
     const styles = [...document.querySelectorAll('[data-style]')];
     const colors = [...document.querySelectorAll('[data-color]')];
     const picks = [...document.querySelectorAll('[data-pick]')];
     let style = 0, color = 0, angle = -.38, meshes, frame, drag, print=null;
+    const refreshTrail=playTrail((target,yaw,size,light)=>{
+      paint(target,meshes,yaw,data.colors[color],kind,size,color,print,light);
+    });
     const resetPrint=fabricControls && fabricControls(value=>{
       print=value;
       render();
     });
     function render(fast) {
+      refreshTrail();
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         paint(canvas, meshes, angle, data.colors[color], kind,
@@ -926,10 +1067,10 @@ footer{border-top:1px solid var(--line);padding:32px 0;flex-wrap:wrap;font-size:
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(c.title)}</title><meta name="description" content="${esc(c.description)}">
 ${head}
-<style>:root{--bg:${c.theme.bg};--ink:${c.theme.fg};--stage:${d.stage};--accent:${c.theme.accent};--line:color-mix(in srgb,var(--ink) 18%,transparent)}${css}</style>
+<style>:root{--bg:${c.theme.bg};--ink:${c.theme.fg};--stage:${d.stage};--accent:${c.theme.accent};--line:color-mix(in srgb,var(--ink) 18%,transparent)}${css}${trailCSS}</style>
 </head><body id="top" class="${kind}">
 <header><a class="logo" href="#top">${mark}${esc(c.brand)}</a>
-<nav><a href="#studio">${local('استودیوی سه‌بعدی','3D Studio')}</a>${cards?`<a href="#collection">${linkText}</a>`:''}</nav>
+<nav><a href="#trail">${local("روایت","Story")}</a><a href="#studio">${local('استودیوی سه‌بعدی','3D Studio')}</a>${cards?`<a href="#collection">${linkText}</a>`:''}</nav>
 <span class="serial">${c.fieldLabel===d.label?d.series:esc(c.fieldLabel)} &nbsp; / &nbsp; 01</span></header>
 <main>
 <section id="studio">
@@ -951,13 +1092,14 @@ ${head}
 <div class="actions"><button class="cta" id="download">${icon('M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5')}${local('ذخیره تصویر','Save image')}</button>
 <button class="reset" id="reset" aria-label="${back}" title="${back}">${icon('M3 11a9 9 0 1 1 2 7M3 4v7h7')}</button></div>
 </div></section>
+${trail(kind,en,!!cards)}
 ${cards?`<section id="collection"><span class="kicker">${esc(c.eyebrow===d.label?local(d.label,d.series):c.eyebrow)}</span>
 <h2>${esc(c.collectionTitle===d.collectionTitle?local(d.collectionTitle,'Explore the collection'):c.collectionTitle)}</h2><div class="grid">${cards}</div></section>`:''}
 </main>
 <footer><span>© ${esc(c.year)} · ${esc(c.brand)} · ${esc(c.footerNote)}</span>${links}<a href="#top">${local('بازگشت به بالا','Back to top')} ↑</a></footer>
-<script>(${controls.toString()})(${jsonForScript(kind)},${config},${modelFor.toString()},${paint.toString()},${kind==='scarf'?fabricControls.toString():'null'});</script>
+<script>(${controls.toString()})(${jsonForScript(kind)},${config},${modelFor.toString()},${paint.toString()},${kind==='scarf'?fabricControls.toString():'null'},${playTrail.toString()});</script>
 </body></html>`;
   }
 
-  return { catalog, preset, studio, modelFor, paint };
+  return { catalog, preset, studio, modelFor, paint, trail, trailCSS, playTrail };
 });

@@ -57,7 +57,7 @@ test('container probe ignores proxies and rejects error pages and unrelated serv
   assert.equal(await check(), 1);
 });
 
-test('short store and library links retain query parameters and resolve assets from the root', async t => {
+test('short story, store and library links retain query parameters and resolve assets from the root', async t => {
   const portFinder = http.createServer();
   portFinder.listen(0, '127.0.0.1');
   await once(portFinder, 'listening');
@@ -75,7 +75,7 @@ test('short store and library links retain query parameters and resolve assets f
     });
   });
   const base = 'http://127.0.0.1:' + port;
-  for (const name of ['shops', 'library']) {
+  for (const name of ['stories', 'shops', 'library']) {
     for (const end of ['', '/']) {
       const res = await fetch(base + '/' + name + end + '?shop=silk&x=a%20b');
       assert.equal(res.url, base + '/' + name + '.html?shop=silk&x=a%20b');

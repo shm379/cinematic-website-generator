@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -570,6 +570,13 @@ html.lenis, html.lenis body { height: auto; }
   .newsletter-btn:hover span { border-bottom-color: var(--amber); }
   .footer-links a:hover { text-decoration: underline; color: var(--amber); }
 }
+
+#tea-path{position:absolute;z-index:5;inset:auto 6% max(24px,env(safe-area-inset-bottom));max-width:680px;margin:auto;display:flex;justify-content:space-between;gap:4px;isolation:isolate}
+#tea-path:before{content:"";position:absolute;top:6px;height:1px;background:linear-gradient(to left,var(--amber) var(--at,0%),#fff6 0);left:6%;right:6%;z-index:-1}
+#tea-path button{cursor:pointer;background:none;border:0;color:#fff;min-width:12%;font:500 clamp(12px,1.1vw,16px) Vazirmatn,Tahoma,sans-serif;padding:0 0 4px;text-shadow:0 1px 6px #000}
+#tea-path button:before{content:"";display:block;margin:0 auto 7px;border:1px solid currentColor;background:#20120c;width:10px;height:10px;border-radius:50%}
+#tea-path [aria-current]{color:#ffcb7b}
+#tea-path [aria-current]:before{background:var(--amber);box-shadow:0 0 12px var(--amber)}
 </style>
 </head>
 
@@ -593,6 +600,9 @@ html.lenis, html.lenis body { height: auto; }
 
 <!-- ===================== Hero ===================== -->
 <section class="hero" id="top">
+  <nav id="tea-path" dir="rtl" aria-label="مسیر دمنوش">
+    <button>آغاز</button><button>چیدن</button><button>ترکیب</button><button>دم‌آوری</button><button>نوشیدن</button>
+  </nav>
   <canvas id="hero-canvas" aria-hidden="true"></canvas>
 
   <div class="brand-mark" id="ovBrand"><span class="brand-word">خشخاش</span></div>
@@ -721,6 +731,34 @@ html.lenis, html.lenis body { height: auto; }
   var loaderFill = document.getElementById('loaderFill');
   var lenis      = null;
 
+  var teaStops = [0.10,0.25,0.47,0.67,0.89];
+  var teaPath = document.getElementById('tea-path');
+  var heroTimeline;
+  function traceTea(p) {
+    teaPath.style.setProperty('--at',(100*p)+'%');
+    var active = p<.17?0:p<.36?1:p<.56?2:p<.79?3:4;
+    Array.from(teaPath.children).forEach(function(button,i){
+      if(i===active)button.setAttribute('aria-current','step');
+      else button.removeAttribute('aria-current');
+    });
+  }
+  Array.from(teaPath.children).forEach(function(button,i){
+    button.addEventListener('click',function(){
+      var trigger=heroTimeline&&heroTimeline.scrollTrigger;
+      if(trigger){
+        var dest=trigger.start+teaStops[i]*(trigger.end-trigger.start);
+        if(lenis)lenis.scrollTo(dest);
+        else window.scrollTo({top:dest,behavior:'smooth'});
+      }else{
+        document.getElementById('ovBrand').style.visibility='hidden';
+        document.querySelectorAll('.hero .overlay').forEach(function(el,n){
+          el.style.visibility=n===i?'visible':'hidden';el.style.opacity=n===i?'1':'0';
+          el.querySelectorAll('.word').forEach(function(w){w.style.opacity='1';});
+        });
+        render(teaStops[i]*(N-1));
+      }
+    });
+  });
   /* ---------- frame set (every 2nd frame on small screens) ---------- */
   var lightMode = window.matchMedia('(max-width: 768px)').matches;
   var stepSize  = lightMode ? 2 : 1;
@@ -775,6 +813,7 @@ html.lenis, html.lenis body { height: auto; }
     if (i < 0) i = 0;
     else if (i > N - 1) i = N - 1;
     if (i === curFrame) return;
+    traceTea(i/(N-1));
     curFrame = i;
     paint(i);
   }
@@ -872,6 +911,7 @@ html.lenis, html.lenis body { height: auto; }
       }
     });
 
+    heroTimeline=master;
     /* frame playback across the full hero (timeline units = % of hero) */
     master.to(playhead, {
       f: N - 1,
@@ -952,7 +992,8 @@ html.lenis, html.lenis body { height: auto; }
       .then(function () {
         sizeCanvas();
         render(0);
-        try { buildScroll(); } catch (e) { staticReveal(); }
+        if(window.matchMedia('(prefers-reduced-motion:reduce)').matches)staticReveal();
+        else try { buildScroll(); } catch (e) { staticReveal(); }
 
         loader.classList.add('hidden');
         setTimeout(function () {

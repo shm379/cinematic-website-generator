@@ -1,0 +1,57 @@
+<!doctype html>
+<html dir="rtl" lang="fa">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:,">
+<meta name="theme-color" content="#0a1416">
+<title>مسیرهای تعاملی | NabuPaint</title>
+<link rel="stylesheet" href="fonts/vazirmatn.css">
+<link rel="stylesheet" href="journeys/story.css">
+</head>
+<body>
+<main id="journey">
+  <section id="scene" aria-label="روایت تعاملی">
+    <div class="photos" aria-hidden="true"></div>
+    <div class="shade"></div>
+    <header>
+      <a id="word" dir="ltr" href="#start"><svg viewBox="0 0 46 46" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="23" cy="23" r="20"/><path d="M4 28 18 10 34 32H12L26 14 42 29"/><circle cx="32" cy="11" r="2" fill="currentColor"/></g></svg><span></span></a>
+      <div id="gauge"><i></i><span></span></div>
+      <div class="utilities">
+        <button id="make">ساخت از روی نمونه</button>
+        <a id="gallery" href="./#showcase" aria-label="همهٔ نمونه‌ها"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>نمونه‌ها</a>
+      </div>
+    </header>
+    <div id="visual">
+      <div class="reticle"></div>
+      <canvas tabindex="0" id="world" width="520" height="520" role="img" aria-label="مدل سه‌بعدی، برای چرخاندن بکشید یا از کلیدهای جهت استفاده کنید"></canvas>
+      <div id="readout"></div>
+    </div>
+    <div class="copy">
+      <div id="eyebrow" dir="ltr"></div>
+      <h1 id="heading"></h1>
+      <p id="intro"></p>
+      <div id="options" role="group" aria-labelledby="heading"></div>
+      <p id="effect" aria-live="polite"></p>
+      <div class="actions">
+        <button class="primary" id="next"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v19M4 13l8 8 8-8"/></svg></button>
+        <button id="timer" hidden></button>
+        <button id="reset" hidden>شروع دوباره ↺</button>
+        <a id="contact" hidden></a>
+      </div>
+    </div>
+    <footer>
+      <nav id="rail" aria-label="ایستگاه‌های مسیر"></nav>
+      <button id="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>نقشهٔ مسیر <bdi id="percent"></bdi></button>
+    </footer>
+  </section>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle">
+  <form method="dialog"><strong id="panelTitle"></strong><button aria-label="بستن">×</button></form>
+  <div id="inside"></div>
+</dialog>
+<noscript>برای انتخاب مسیر و دیدن مدل‌ها جاوااسکریپت را فعال کنید.</noscript>
+<script src="journeys/routes.js"></script>
+<script src="journeys/world.js"></script>
+<script src="journeys/story.js"></script>
+</body></html>
